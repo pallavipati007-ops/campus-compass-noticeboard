@@ -186,7 +186,7 @@ export function OfflinePaperPrinter({ t }: { t: string }) {
       section: (c.options.length >= 2 ? "A" : "B") as "A" | "B" | "C",
       text: c.question,
       marks: c.options.length >= 2 ? 1 : 2,
-      options: c.options.length >= 2 ? c.options : undefined,
+      ...(c.options.length >= 2 ? { options: c.options } : {}),
     }));
     setQuestions((prev) => [...prev, ...converted]);
     setPastedText("");
@@ -206,7 +206,7 @@ export function OfflinePaperPrinter({ t }: { t: string }) {
         section: (q.options?.length >= 2 ? "A" : "B") as "A" | "B" | "C",
         text: q.question,
         marks: q.options?.length >= 2 ? 1 : 2,
-        options: q.options,
+        ...(q.options?.length && q.options.length >= 2 ? { options: q.options } : {}),
       }));
       setQuestions((prev) => [...prev, ...converted]);
       toast.success(`${converted.length} ଟି ପ୍ରଶ୍ନ ସ୍କାନ୍ ହୋଇ ଯୋଡ଼ାଗଲା!`);

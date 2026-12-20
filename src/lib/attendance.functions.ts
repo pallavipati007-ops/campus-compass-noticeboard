@@ -43,6 +43,7 @@ export const getDailyAttendance = createServerFn({ method: "POST" })
     if (!students || students.length === 0) {
       return { isClassTeacher, myClassTeacherOf, students: [] as AttendanceStudent[] };
     }
+    const studentRows = students as { id: string; name: string; roll_no: string | null; class_name: string }[];
 
     // Month key: "YYYY-MM"
     const monthKey = data.date.slice(0, 7);
@@ -50,7 +51,7 @@ export const getDailyAttendance = createServerFn({ method: "POST" })
     const dayIndex = Math.max(0, Math.min(30, dayOfMonth - 1));
 
     // Load monthly attendance rows for this class and month
-    const sIds = students.map((st) => st.id);
+    const sIds = studentRows.map((st) => st.id);
     const { data: attRows } = await db()
       .from("monthly_attendance")
       .select("student_id, days_mask")
@@ -59,9 +60,9 @@ export const getDailyAttendance = createServerFn({ method: "POST" })
       .in("student_id", sIds);
 
     const maskMap = new Map<string, string>();
-    (attRows ?? []).forEach((r) => maskMap.set(r.student_id, r.days_mask));
+    ((attRows ?? []) as { student_id: string; days_mask: string }[]).forEach((r) => maskMap.set(r.student_id, r.days_mask));
 
-    const result: AttendanceStudent[] = students.map((st) => {
+    const result: AttendanceStudent[] = studentRows.map((st) => {
       const mask = maskMap.get(st.id) ?? "-".repeat(31);
       const ch = mask[dayIndex] ?? "-";
       const today_status = (ch === "P" || ch === "A" || ch === "L") ? (ch as "P" | "A" | "L") : null;
@@ -123,7 +124,7 @@ export const saveDailyAttendance = createServerFn({ method: "POST" })
       .in("student_id", sIds);
 
     const maskMap = new Map<string, string>();
-    (existingRows ?? []).forEach((r) => maskMap.set(r.student_id, r.days_mask));
+    ((existingRows ?? []) as { student_id: string; days_mask: string }[]).forEach((r) => maskMap.set(r.student_id, r.days_mask));
 
     const upsertPayload = data.records.map((r) => {
       let mask = maskMap.get(r.studentId) ?? "-".repeat(31);

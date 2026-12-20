@@ -37,7 +37,7 @@ export function CustomButtonManager({ t }: { t: string }) {
   // Form State
   const [title, setTitle] = useState("");
   const [audience, setAudience] = useState<"both" | "school" | "external">("both");
-  const [eligibleClasses, setEligibleClasses] = useState<string[]>(SCHOOL_CLASSES);
+  const [eligibleClasses, setEligibleClasses] = useState<string[]>([...SCHOOL_CLASSES]);
   const [lastDate, setLastDate] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [venue, setVenue] = useState("ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର, ଶଙ୍ଖୁଳା");
@@ -74,7 +74,7 @@ export function CustomButtonManager({ t }: { t: string }) {
         data: {
           token: t,
           table: "custom_buttons",
-          record: {
+          row: {
             title: title.trim(),
             title_en: title.trim(),
             title_or: title.trim(),
@@ -104,7 +104,7 @@ export function CustomButtonManager({ t }: { t: string }) {
 
   const handleApprove = async (app: Record<string, any>) => {
     try {
-      const answers = typeof app.answers === "object" ? { ...app.answers } : {};
+      const answers = typeof app["answers"] === "object" ? { ...app["answers"] } : {};
       answers["_approved"] = true;
       answers["_approved_at"] = new Date().toISOString();
       // Zero-storage: Remove temporary screenshot base64 if present
@@ -114,13 +114,13 @@ export function CustomButtonManager({ t }: { t: string }) {
         data: {
           token: t,
           table: "custom_applications",
-          record: {
-            id: app.id,
+          row: {
+            id: app["id"],
             answers,
           },
         },
       });
-      toast.success(`${app.applicant_name} ଅନୁମୋଦିତ ହେଲେ! (Screenshot removed to free storage)`);
+      toast.success(`${app["applicant_name"]} ଅନୁମୋଦିତ ହେଲେ! (Screenshot removed to free storage)`);
       await qc.invalidateQueries({ queryKey: ["adm", "custom_applications"] });
     } catch (e: any) {
       toast.error(e.message || "ଅନୁମୋଦନ ବିଫଳ।");
@@ -181,7 +181,8 @@ export function CustomButtonManager({ t }: { t: string }) {
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => {
                       const list = applications.filter((a) => a.button_id === b.id);
-                      generateSheetHtml(b.title_or, list).then(printDocument);
+                      const html = generateSheetHtml(b.title_or, new Date().toLocaleDateString("or-IN"), list);
+                      printDocument(`${b.title_or} - Attendance Sheet`, html);
                     }} className="gap-1 text-xs">
                       <Printer className="h-3.5 w-3.5" /> ଉପସ୍ଥାନ ଶିଟ୍
                     </Button>
@@ -243,7 +244,8 @@ export function CustomButtonManager({ t }: { t: string }) {
                               </Button>
                             )}
                             <Button size="sm" variant="outline" onClick={() => {
-                              generateAdmitCardHtml(app, selectedBtn || { title_or: "ପ୍ରବେଶ ପତ୍ର" }).then(printDocument);
+                              const html = generateAdmitCardHtml(app, selectedBtn || { title_or: "ପ୍ରବେଶ ପତ୍ର" });
+                              printDocument(`Admit Card - ${app.applicant_name || "Applicant"}`, html);
                             }} className="gap-1 text-xs">
                               <Printer className="h-3.5 w-3.5" /> ଆଡମିଟ୍
                             </Button>

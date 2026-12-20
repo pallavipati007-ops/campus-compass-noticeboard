@@ -28,9 +28,9 @@ export function printDocument(title: string, bodyHtml: string) {
 }
 
 export function generateAdmitCardHtml(app: Record<string, any>, btn?: Record<string, any>) {
-  const examTitle = btn?.title_or || btn?.title_en || "ପ୍ରବେଶିକା ପରୀକ୍ଷା / ଇଭେଣ୍ଟ";
-  const venue = btn?.venue || "ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର, ଶଙ୍ଖୁଳା";
-  const date = btn?.event_date || "N/A";
+  const examTitle = btn?.["title_or"] || btn?.["title_en"] || "ପ୍ରବେଶିକା ପରୀକ୍ଷା / ଇଭେଣ୍ଟ";
+  const venue = btn?.["venue"] || "ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର, ଶଙ୍ଖୁଳା";
+  const date = btn?.["event_date"] || "N/A";
   return `
     <div class="card-container">
       <div class="watermark">SSVM SANKHULA</div>
@@ -42,11 +42,11 @@ export function generateAdmitCardHtml(app: Record<string, any>, btn?: Record<str
       <div>
         <div class="photo-box">Affix Recent<br/>Passport Photo</div>
         <table class="details-table">
-          <tr><td class="label">Roll Number:</td><td><strong style="font-size:16px; color:#b91c1c;">${app.roll_number || "N/A"}</strong></td></tr>
+          <tr><td class="label">Roll Number:</td><td><strong style="font-size:16px; color:#b91c1c;">${app["roll_number"] || "N/A"}</strong></td></tr>
           <tr><td class="label">Event / Exam:</td><td><strong>${examTitle}</strong></td></tr>
-          <tr><td class="label">Candidate Name:</td><td><strong>${app.applicant_name || "N/A"}</strong></td></tr>
-          <tr><td class="label">Class:</td><td>${app.class_name || "N/A"}</td></tr>
-          <tr><td class="label">Mobile No:</td><td>${app.phone || "N/A"}</td></tr>
+          <tr><td class="label">Candidate Name:</td><td><strong>${app["applicant_name"] || "N/A"}</strong></td></tr>
+          <tr><td class="label">Class:</td><td>${app["class_name"] || "N/A"}</td></tr>
+          <tr><td class="label">Mobile No:</td><td>${app["phone"] || "N/A"}</td></tr>
           <tr><td class="label">Exam Date:</td><td>${date}</td></tr>
           <tr><td class="label">Exam Venue:</td><td>${venue}</td></tr>
         </table>
@@ -71,10 +71,10 @@ export function generateSheetHtml(title: string, date: string, apps: Record<stri
   const rows = apps.map((a, i) => `
     <tr>
       <td style="text-align:center;">${i + 1}</td>
-      <td><strong>${a.roll_number || ""}</strong></td>
-      <td>${a.applicant_name || ""}</td>
-      <td>${a.class_name || ""}</td>
-      <td>${a.phone || ""}</td>
+      <td><strong>${a["roll_number"] || ""}</strong></td>
+      <td>${a["applicant_name"] || ""}</td>
+      <td>${a["class_name"] || ""}</td>
+      <td>${a["phone"] || ""}</td>
       <td style="width:110px;"></td>
       <td style="width:140px;"></td>
     </tr>
@@ -97,5 +97,5 @@ export function generateSheetHtml(title: string, date: string, apps: Record<stri
 }
 export function printAdmitCard(app: Record<string, any>, btn?: Record<string, any>) {
   const html = generateAdmitCardHtml(app, btn);
-  printDocument(`Admit Card - ${app.student_name || app.applicant_name || "Student"}`, html);
+  printDocument(`Admit Card - ${app["student_name"] || app["applicant_name"] || "Student"}`, html);
 }

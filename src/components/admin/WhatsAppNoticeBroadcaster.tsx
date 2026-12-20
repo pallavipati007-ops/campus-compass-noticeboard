@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminTable, adminSave, adminDelete } from "@/lib/admin.functions";
+import { adminList, adminSave, adminDelete } from "@/lib/admin.functions";
 import { playNotificationSound } from "@/lib/sound";
 import { SCHOOL_CLASSES } from "@/lib/portal-rules";
 
@@ -33,7 +33,7 @@ export function WhatsAppNoticeBroadcaster({ t }: { t: string }) {
 
   const q = useQuery({
     queryKey: ["adm", "notifications"],
-    queryFn: () => adminTable({ data: { token: t, table: "notifications" } }),
+    queryFn: () => adminList({ data: { token: t, table: "notifications" } }),
   });
 
   const list = ((q.data ?? []) as unknown as NotificationRow[]);
@@ -69,7 +69,7 @@ export function WhatsAppNoticeBroadcaster({ t }: { t: string }) {
         data: {
           token: t,
           table: "notifications",
-          record: {
+          row: {
             title: title.trim(),
             body: body.trim(),
             class_name: audience === "all" ? null : audience,

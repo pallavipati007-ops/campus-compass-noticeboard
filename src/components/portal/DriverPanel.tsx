@@ -6,6 +6,33 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { SchoolDriver } from "../admin/DriverManager";
+import { SchoolBusTracker as StaffBusTracker } from "@/components/portal/SchoolBusTracker";
+
+export type DriverInfo = {
+  name: string;
+  phone: string;
+  gmail: string;
+  busNumber: string;
+  role: "driver";
+  locked: true;
+};
+
+export function DriverPanel({ driver, onLogout }: { driver: DriverInfo; onLogout: () => void }) {
+  return (
+    <div className="space-y-6">
+      <Card className="border-amber-500/30">
+        <CardHeader className="flex flex-row items-center justify-between gap-4">
+          <div>
+            <CardTitle className="flex items-center gap-2"><Bus className="h-5 w-5 text-amber-600" /> Driver workspace</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">{driver.name} · {driver.busNumber}</p>
+          </div>
+          <Button type="button" variant="outline" onClick={onLogout}>Sign out</Button>
+        </CardHeader>
+      </Card>
+      <StaffBusTracker isStaff />
+    </div>
+  );
+}
 
 interface BusRouteState {
   driverName: string;

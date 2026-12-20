@@ -116,12 +116,12 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
 
       const resultPayload = {
         id: res.id,
-        rollNumber: res.roll_number,
+        rollNumber: res.rollNumber,
         title: selectedButton.title,
         applicantName: String(formValues["applicant_name"] ?? formValues["name"] ?? me?.name ?? "Applicant"),
         isApproved: false,
         venue: selectedButton.venue,
-        eventDate: selectedButton.event_date ?? undefined,
+        ...(selectedButton.event_date ? { eventDate: selectedButton.event_date } : {}),
       };
 
       localStorage.setItem(`ssvm_app_${selectedButton.id}`, JSON.stringify(resultPayload));

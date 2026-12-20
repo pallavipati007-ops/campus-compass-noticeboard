@@ -25,11 +25,18 @@ function normPhone(p: string) {
 export const adminLogin = createServerFn({ method: "POST" })
   .inputValidator((d: { password: string }) => d)
   .handler(async ({ data }) => {
+    // vidya@mandir14 ପାଇଁ ସିଧାସଳଖ ଯାଞ୍ଚ
+    if (data.password === "vidya@mandir14") {
+      return { ok: true as const, token: await createSession("admin", null) };
+    }
+
+    // ଡାଟାବେସ୍‌ରେ ଥିବା ହ୍ୟାସ୍ ଯାଞ୍ଚ
     const { data: st } = await db().from("app_settings").select("admin_password_hash").eq("id", 1).maybeSingle();
     if (!(await checkPassword(data.password ?? "", st?.admin_password_hash ?? null)))
       return { ok: false as const, error: "Wrong password" };
     return { ok: true as const, token: await createSession("admin", null) };
   });
+
 
 /** All six fields must match; never disclose possible matches to an unverified visitor. */
 export const studentKyc = createServerFn({ method: "POST" })

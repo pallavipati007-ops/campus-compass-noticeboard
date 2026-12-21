@@ -322,7 +322,7 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
                         PhonePe / Google Pay Number: <strong className="text-primary">+91 94370 00000</strong>
                       </p>
                       <p className="text-muted-foreground">
-                        UPI ID: <strong className="text-foreground">{selectedButton.upi_id || "pramodkumarpati594@okaxis"}</strong>
+                        UPI ID: <strong className="text-foreground">{"pramodkumarpati594@okaxis"}</strong>
                       </p>
                       <div>
                         <Label className="text-xs">Transaction / UTR Number *</Label>

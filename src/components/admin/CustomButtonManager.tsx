@@ -185,25 +185,25 @@ export function CustomButtonManager({ t }: { t: string }) {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             {buttons.map((b) => (
-              <Card key={b.id} className="p-4 border shadow-sm">
+              <Card key={b["id"]} className="p-4 border shadow-sm">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h4 className="font-bold text-base">{b.title_or || b.title}</h4>
-                    <p className="text-xs text-muted-foreground">ଫିସ୍: ₹{b.fee_amount || 0} • ସ୍ଥାନ: {b.venue || "SSVM"}</p>
+                    <h4 className="font-bold text-base">{b["title_or"] || b["title"]}</h4>
+                    <p className="text-xs text-muted-foreground">ଫିସ୍: ₹{b["fee_amount"] || 0} • ସ୍ଥାନ: {b["venue"] || "SSVM"}</p>
                   </div>
-                  <Badge variant={b.is_active ? "default" : "secondary"}>{b.is_active ? "Active" : "Inactive"}</Badge>
+                  <Badge variant={b["is_active"] ? "default" : "secondary"}>{b["is_active"] ? "Active" : "Inactive"}</Badge>
                 </div>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => {
-                    const list = applications.filter((a) => a.button_id === b.id);
-                    const html = generateSheetHtml(b.title_or, new Date().toLocaleDateString("or-IN"), list);
-                    printDocument(`${b.title_or} - Attendance Sheet`, html);
+                    const list = applications.filter((a) => a["button_id"] === b["id"]);
+                    const html = generateSheetHtml(b["title_or"], new Date().toLocaleDateString("or-IN"), list);
+                    printDocument(`${b["title_or"]} - Attendance Sheet`, html);
                   }} className="gap-1 text-xs">
                     <Printer className="h-3.5 w-3.5" /> ଉପସ୍ଥାନ ଶିଟ୍
                   </Button>
                   <Button size="sm" variant="ghost" onClick={async () => {
                     if (confirm("ଏହି ବଟନ୍ ଡିଲିଟ୍ କରିବେ?")) {
-                      await adminDelete({ data: { token: t, table: "custom_buttons", id: b.id } });
+                      await adminDelete({ data: { token: t, table: "custom_buttons", id: b["id"] } });
                       qc.invalidateQueries({ queryKey: ["adm", "custom_buttons"] });
                     }
                   }} className="text-destructive hover:bg-destructive/10 text-xs">
@@ -267,7 +267,7 @@ export function CustomButtonManager({ t }: { t: string }) {
                               </Button>
                             )}
                             <Button size="sm" variant="outline" onClick={() => {
-                              const btn = buttons.find((b) => b.id === app["button_id"]);
+                              const btn = buttons.find((b) => b["id"] === app["button_id"]);
                               const html = generateAdmitCardHtml(app, btn);
                               printDocument(`${app["applicant_name"]} - Admit Card`, html);
                             }} className="text-xs h-8">
@@ -299,7 +299,7 @@ export function CustomButtonManager({ t }: { t: string }) {
                 <select className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={selectedButtonId} onChange={(e) => setSelectedButtonId(e.target.value)}>
                   <option value="">-- ବଟନ୍ ବାଛନ୍ତୁ --</option>
                   {buttons.map((b) => (
-                    <option key={b.id} value={b.id}>{b.title_or || b.title}</option>
+                    <option key={b["id"]} value={b["id"]}>{b["title_or"] || b["title"]}</option>
                   ))}
                 </select>
               </div>
@@ -317,7 +317,7 @@ export function CustomButtonManager({ t }: { t: string }) {
               <div className="rounded-lg border p-4 space-y-3">
                 <h4 className="font-bold text-sm">ପରୀକ୍ଷାର୍ଥୀଙ୍କ ମାର୍କ ଲେଖନ୍ତୁ:</h4>
                 <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
-                  {applications.filter((a) => a.button_id === selectedButtonId).map((app) => (
+                  {applications.filter((a) => a["button_id"] === selectedButtonId).map((app) => (
                     <div key={app["id"]} className="flex items-center justify-between border-b py-2 text-sm">
                       <div>
                         <span className="font-mono text-xs text-primary font-bold mr-2">[{app["roll_number"]}]</span>

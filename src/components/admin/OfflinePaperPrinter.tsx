@@ -300,7 +300,7 @@ export function OfflinePaperPrinter({ t }: { t: string }) {
       section: p.options.length ? "A" : "B",
       text: p.question,
       marks: p.options.length ? 1 : 2,
-      options: p.options.length ? p.options : undefined,
+      ...(p.options.length ? { options: p.options } : {}),
     }));
     setQuestions((prev) => [...prev, ...mapped]);
     setPasteText("");
@@ -317,8 +317,9 @@ export function OfflinePaperPrinter({ t }: { t: string }) {
       const res = await runOcr({
         data: {
           token: t,
-          imageBase64: compressed,
-          className,
+          base64: compressed.base64,
+          mime: compressed.mime,
+          mode: "questions",
           subject,
         },
       });
@@ -328,7 +329,7 @@ export function OfflinePaperPrinter({ t }: { t: string }) {
           section: q.options.length ? "A" : "B",
           text: q.question,
           marks: q.options.length ? 1 : 2,
-          options: q.options.length ? q.options : undefined,
+          ...(q.options.length ? { options: q.options } : {}),
         }));
         setQuestions((prev) => [...prev, ...mapped]);
         toast.success(`ଫଟୋରୁ ${mapped.length} ଟି ପ୍ରଶ୍ନ ସଫଳତାର ସହ ପଢ଼ାଗଲା (${res.provider})`);

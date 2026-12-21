@@ -288,3 +288,29 @@ export const staffResults = createServerFn({ method: "POST" })
     const attempts = (rows ?? []) as { id: string; score: number; total: number; status: string; violation: string; submitted_at: string; student_id: string; students: { name: string; class_name: string } | null }[];
     return rankAttempts(attempts);
   });
+/** Admin/Teacher: Delete an exam and clean its records */
+export const staffDeleteExam = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; examId: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["teacher", "admin"]);
+    if (!data.examId) throw new Error("Exam ID is required");
+    await db().from("questions").delete().eq("exam_id", data.examId);
+    await db().from("exam_attempts").delete().eq("exam_id", data.examId);
+    const { error } = await db().from("exams").delete().eq("id", data.examId);
+    if (error) throw new Error("Could not delete exam");
+    return { ok: true };
+  });
+
+/** Admin: Clean heavy exam photo snapshots to keep storage 100% clean */
+export const staffCleanExamStorage = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; examId?: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    let query = db().from("exam_attempts").update({ snapshot_path: null });
+    if (data.examId) {
+      query = query.eq("exam_id", data.examId);
+    }
+    const { error } = await query;
+    if (error) throw new Error("Could not clean storage");
+    return { ok: true };
+  });

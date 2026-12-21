@@ -62,6 +62,68 @@ Rules: keep the original language/script. If the paper shows options, copy them;
     };
   });
 
+/** Vidya AI Core Generator: Generates mixed questions for Offline paper or MCQ for Online exams */
+export const staffAiGenerateQuestions = createServerFn({ method: "POST" })
+  .inputValidator(
+    (d: {
+      token: string;
+      subject: string;
+      className: string;
+      topic: string;
+      count?: number;
+      mode?: "mcq" | "mixed";
+    }) => d,
+  )
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["teacher", "admin"]);
+    if (!data.topic.trim()) throw new Error("ଦୟାକରି ବିଷୟ ବା ଅଧ୍ୟାୟର ନାମ ଲେଖନ୍ତୁ।");
+    const count = Math.min(20, Math.max(2, data.count ?? 5));
+    const isMcq = data.mode !== "mixed";
+
+    const prompt = isMcq
+      ? `Generate ${count} curriculum-appropriate multiple-choice questions (MCQ) for Class: "${data.className}", Subject: "${data.subject}", Topic: "${data.topic}".
+All questions, options and explanations MUST be in clear Odia language (or English if the subject is English).
+Return JSON: {"questions":[{"question": string, "options": [4 strings], "correct_index": 0-3, "diagram_note": string}]}.`
+      : `Generate ${count} balanced exam questions for Class: "${data.className}", Subject: "${data.subject}", Topic: "${data.topic}".
+Include:
+- Section A: Multiple choice questions (1 mark each, 4 options).
+- Section B: Short answer conceptual questions (2 or 3 marks each).
+- Section C: Long answer questions (5 marks each, with an optional alternative question 'orText').
+All questions MUST be in standard Odia language (or English for English subject).
+Return JSON: {"questions":[{"section": "A"|"B"|"C", "text": string, "marks": number, "options": [4 strings], "orText": string}]}.`;
+
+    const ai = await vidyaAI({
+      system:
+        "You are Vidya AI, the official academic intelligence engine of Sri Saraswati Sisu Vidya Mandir, Sankhula. You craft pedagogically sound, error-free school questions following Odisha BSE curriculum in Odia.",
+      prompt,
+      json: true,
+    });
+
+    return { provider: ai.provider, raw: ai.text };
+  });
+
+/** Vidya AI Sunday Weekly Notes Generator (1 A4 page per class) */
+export const staffGenerateWeeklyNotes = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; className: string; subject: string; topic: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["teacher", "admin"]);
+    if (!data.topic.trim()) throw new Error("ଦୟାକରି ସାପ୍ତାହିକ ପାଠର ନାମ ଲେଖନ୍ତୁ।");
+
+    const ai = await vidyaAI({
+      system:
+        "You are Vidya AI generating 1-page A4 Weekly Study & Revision Notes (ସାପ୍ତାହିକ ଅଧ୍ୟୟନ ପତ୍ରିକା) for students of Sri Saraswati Sisu Vidya Mandir, Sankhula in Odia.",
+      prompt: `Create a concise, rich 1-page weekly study note for Class: ${data.className}, Subject: ${data.subject}, Topic: "${data.topic}".
+Structure the note into these 4 sections in Odia:
+1. ମୁଖ୍ୟ ଶିକ୍ଷଣୀୟ ବିଷୟ (Core Concepts - 4 bullet points)
+2. ମନେରଖିବା ସୂତ୍ର ଓ ନିୟମ (Key Formulas & Definitions)
+3. ଆଦର୍ଶ ପ୍ରଶ୍ନୋତ୍ତର (1 Important Solved Question & Answer)
+4. ରବିବାର ଅଭ୍ୟାସ ପ୍ରଶ୍ନ (3 Practice Questions for Students)
+End with: '॥ ସା ବିଦ୍ୟା ଯା ବିମୁକ୍ତୟେ ॥'`,
+    });
+
+    return { provider: ai.provider, note: ai.text };
+  });
+
 /** Save OCR/manual questions into the bank (optionally attached to an exam). */
 export const saveQuestions = createServerFn({ method: "POST" })
   .inputValidator(

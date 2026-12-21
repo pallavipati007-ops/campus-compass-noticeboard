@@ -1,15 +1,15 @@
 import { useSession } from "@/lib/session";
 import { Link } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
+import { Lock, BookOpen, Download, FileText, Search, Music, Calendar, Award } from "lucide-react";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { repoQuery } from "@/lib/queries";
-import { BookOpen, Download, FileText, Search, Music, Calendar, Award } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SCHOOL_CLASSES } from "@/lib/portal-rules";
 
 export const Route = createFileRoute("/repository")({
   loader: ({ context }) => context.queryClient.ensureQueryData(repoQuery),
@@ -26,11 +26,13 @@ export const Route = createFileRoute("/repository")({
   }),
   component: RepositoryPage,
 });
+
 const QUICK_DOCS = [
-  { title: "ଶିକ୍ଷା ବର୍ଷ ୨୦୨୬ ଛୁଟି ତାଲିକା (Academic Holiday List 2026)", type: "Holiday List", icon: Calendar, link: "#" },
-  { title: "ଦୈନିକ ବିଦ୍ୟାଳୟ ପ୍ରାର୍ଥନା ଓ ଶ୍ଳୋକ ପୁସ୍ତିକା (Daily School Prayers)", type: "Prayers", icon: Music, link: "#" },
-  { title: "ମାଟ୍ରିକ୍ ବୋର୍ଡ ପରୀକ୍ଷା ନିୟମାବଳୀ (Class 10 Board Guidelines)", type: "Exam Rules", icon: Award, link: "#" },
+  { title: "ଶିକ୍ଷା ବର୍ଷ ୨୦୨୬ ଛୁଟି ତାଲିକା (Academic Holiday List 2026)", type: "Holiday List", icon: Calendar, link: "/notices" },
+  { title: "ଦୈନିକ ବିଦ୍ୟାଳୟ ପ୍ରାର୍ଥନା ଓ ଶ୍ଳୋକ ପୁସ୍ତିକା (Daily School Prayers)", type: "Prayers", icon: Music, link: "/notices" },
+  { title: "ମାଟ୍ରିକ୍ ବୋର୍ଡ ପରୀକ୍ଷା ନିୟମାବଳୀ (Class 10 Board Guidelines)", type: "Exam Rules", icon: Award, link: "/portal" },
 ];
+
 interface RepoItem {
   id: string;
   title: string;
@@ -52,7 +54,6 @@ function RepositoryPage() {
     return matchClass && matchSearch;
   });
 
-
   if (ready && !me && !adminToken) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-12 text-center">
@@ -70,7 +71,6 @@ function RepositoryPage() {
     );
   }
 
-
   return (
     <div className="mx-auto min-h-screen max-w-5xl px-4 py-8">
       {/* Header Banner */}
@@ -81,7 +81,7 @@ function RepositoryPage() {
           </div>
           <div>
             <h1 className="font-display text-2xl font-bold md:text-3xl">ଇ-ରିପୋଜିଟୋରୀ (Study Repository)</h1>
-            <p className="text-sm text-blue-100">ସିଲାବସ୍, ନୋଟ୍ସ, ପରୀକ୍ଷା ପ୍ରଶ୍ନପତ୍ର ଓ ଶିକ୍ଷଣ ସାମଗ୍ରୀ — SSVM ଶଙ୍ଖୁଳା</p>
+            <p className="text-sm text-blue-100">ପ୍ରଶ୍ନ ଭଣ୍ଡାର, ସିଲାବସ୍, ନୋଟ୍ସ ଓ ବିଜ୍ଞପ୍ତି — SSVM ଶଙ୍ଖୁଳା</p>
           </div>
         </div>
       </div>
@@ -91,15 +91,17 @@ function RepositoryPage() {
         {QUICK_DOCS.map((doc, i) => {
           const Icon = doc.icon;
           return (
-            <Card key={i} className="border-blue-200/60 bg-blue-50/40 p-4 transition hover:shadow-md dark:bg-blue-950/20">
-              <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-blue-600 p-2 text-white"><Icon className="h-5 w-5" /></div>
-                <div className="space-y-1">
-                  <Badge variant="outline" className="border-blue-300 text-[10px] text-blue-800">{doc.type}</Badge>
-                  <h4 className="text-sm font-semibold">{doc.title}</h4>
+            <Link key={i} to={doc.link}>
+              <Card className="border-blue-200/60 bg-blue-50/40 p-4 transition hover:shadow-md dark:bg-blue-950/20 cursor-pointer h-full">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-xl bg-blue-600 p-2 text-white"><Icon className="h-5 w-5" /></div>
+                  <div className="space-y-1">
+                    <Badge variant="outline" className="border-blue-300 text-[10px] text-blue-800">{doc.type}</Badge>
+                    <h4 className="text-sm font-semibold text-foreground">{doc.title}</h4>
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            </Link>
           );
         })}
       </div>
@@ -108,15 +110,15 @@ function RepositoryPage() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="ବିଷୟ ବା ପାଠର ନାମ ଖୋଜନ୍ତୁ..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+          <Input placeholder="ବିଷୟ ବା ପ୍ରଶ୍ନପତ୍ରର ନାମ ଖୋଜନ୍ତୁ..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
         <select
-          className="h-10 rounded-md border bg-background px-3 text-sm"
+          className="h-10 rounded-md border bg-background px-3 text-sm font-medium"
           value={selectedClass}
           onChange={(e) => setSelectedClass(e.target.value)}
         >
           <option value="all">ସମସ୍ତ ଶ୍ରେଣୀ (All Classes)</option>
-          {["aruna", "udaya", "kirana", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"].map((c) => (
+          {SCHOOL_CLASSES.map((c) => (
             <option key={c} value={c}>ଶ୍ରେଣୀ {c}</option>
           ))}
         </select>
@@ -126,24 +128,30 @@ function RepositoryPage() {
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <Card className="p-8 text-center text-muted-foreground">
-            କୌଣସି ପାଠ୍ୟ ସାମଗ୍ରୀ ମିଳିଲା ନାହିଁ। ଆଡମିନ୍ ନୂଆ ଫାଇଲ୍ ଯୋଡ଼ିବା ପରେ ଏଠାରେ ଦେଖାଯିବ।
+            କୌଣସି ପାଠ୍ୟ ସାମଗ୍ରୀ ମିଳିଲା ନାହିଁ। ଆଡମିନ୍ ପ୍ୟାନେଲରୁ ନୂଆ ପ୍ରଶ୍ନପତ୍ର ବା ବିଜ୍ଞପ୍ତି ଯୋଡ଼ିବା ପରେ ଏଠାରେ ସଙ୍ଗେ ସଙ୍ଗେ ଦେଖାଯିବ।
           </Card>
         ) : (
           filtered.map((file) => (
             <Card key={file.id} className="p-4 transition hover:shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <FileText className="h-8 w-8 text-blue-600" />
+                  <FileText className="h-8 w-8 text-blue-600 shrink-0" />
                   <div>
                     <h4 className="font-display font-semibold text-foreground">{file.title}</h4>
-                    <p className="text-xs text-muted-foreground">ଶ୍ରେଣୀ: {file.class_name} · ବିଷୟ: {file.subject}</p>
+                    <p className="text-xs text-muted-foreground">
+                      ଶ୍ରେଣୀ: <span className="font-medium text-foreground">{file.class_name || "ସମସ୍ତ ଶ୍ରେଣୀ"}</span> · ବିଷୟ: <span className="font-medium text-foreground">{file.subject || "ସାଧାରଣ"}</span>
+                    </p>
                   </div>
                 </div>
-                <a href={file.file_url} target="_blank" rel="noreferrer" download>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-blue-700">
-                    <Download className="h-4 w-4" /> <span>ଡାଉନଲୋଡ୍</span>
-                  </Button>
-                </a>
+                {file.file_url ? (
+                  <a href={file.file_url} target="_blank" rel="noreferrer" download>
+                    <Button size="sm" variant="outline" className="gap-1.5 text-blue-700">
+                      <Download className="h-4 w-4" /> <span>ଡାଉନଲୋଡ୍</span>
+                    </Button>
+                  </a>
+                ) : (
+                  <Badge variant="secondary">ଫାଇଲ୍ ଉପଲବ୍ଧ ନାହିଁ</Badge>
+                )}
               </div>
             </Card>
           ))

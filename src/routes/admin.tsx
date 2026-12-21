@@ -13,7 +13,6 @@ import {
 
 
 import { CustomButtonManager } from "@/components/admin/CustomButtonManager";
-import { BookOpen } from "lucide-react";
 import { OfflinePaperPrinter } from "@/components/admin/OfflinePaperPrinter";
 
 import { useSession } from "@/lib/session";
@@ -200,7 +199,10 @@ function AdminPage() {
             ]}
           />
         )}
-
+      </section>
+    </div>
+  );
+}
 
 function Card({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (

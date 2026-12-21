@@ -1,39 +1,156 @@
-import { useEffect, useState } from 'react';
-import { Bell, Download, WifiOff, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useLang } from '@/lib/i18n';
-import { useSession } from '@/lib/session';
-import { registerSchoolPwa } from '@/lib/pwa';
-import { useSite } from './useSite';
+import { useEffect, useState } from "react";
+import { Bell, Download, WifiOff, Smartphone, Share2, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useLang } from "@/lib/i18n";
+import { useSession } from "@/lib/session";
+import { registerSchoolPwa } from "@/lib/pwa";
+
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
 export function PwaControls() {
-  const { me, offline } = useSession(); const { lang } = useLang(); const { c } = useSite();
-  const [install, setInstall] = useState<InstallEvent | null>(null); const [standalone, setStandalone] = useState(true);
-  const [help, setHelp] = useState(false); const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
+  const { me, offline } = useSession();
+  const { lang } = useLang();
+  const [install, setInstall] = useState<InstallEvent | null>(null);
+  const [standalone, setStandalone] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [permission, setPermission] = useState<NotificationPermission | "unsupported">("unsupported");
   const [dismiss, setDismiss] = useState(false);
-  const L = (or: string, en: string) => lang === 'or' ? or : en;
+
+  const L = (or: string, en: string) => (lang === "or" ? or : en);
+
   useEffect(() => {
     void registerSchoolPwa().catch(() => {});
-    setStandalone(matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
-    if ('Notification' in window) setPermission(Notification.permission);
-    const prompt = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); };
-    const installed = () => { setInstall(null); setStandalone(true); };
-    window.addEventListener('beforeinstallprompt', prompt); window.addEventListener('appinstalled', installed);
-    return () => { window.removeEventListener('beforeinstallprompt', prompt); window.removeEventListener('appinstalled', installed); };
+    const isStandalone =
+      matchMedia("(display-mode: standalone)").matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    setStandalone(isStandalone);
+
+    if ("Notification" in window) setPermission(Notification.permission);
+
+    const prompt = (e: Event) => {
+      e.preventDefault();
+      setInstall(e as InstallEvent);
+    };
+    const installed = () => {
+      setInstall(null);
+      setStandalone(true);
+    };
+
+    window.addEventListener("beforeinstallprompt", prompt);
+    window.addEventListener("appinstalled", installed);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", prompt);
+      window.removeEventListener("appinstalled", installed);
+    };
   }, []);
-  return <>
-    {!standalone && <div className="no-print border-b bg-secondary text-secondary-foreground"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2"><span className="text-sm font-semibold">{L('ସ୍କୁଲ୍ ଆପ୍', 'School app')}</span><Button size="sm" variant="outline" onClick={async () => { if (install) { await install.prompt(); const result = await install.userChoice; if (result.outcome === 'accepted') setInstall(null); } else if (c('app_link')) { window.open(c('app_link'), '_blank', 'noopener,noreferrer'); } else setHelp(v => !v); }}><Download />{L('ଇନ୍‌ଷ୍ଟଲ୍ କରନ୍ତୁ', 'Install app')}</Button>{help && <p className="w-full text-sm">{L('Android: ବ୍ରାଉଜର୍ ମେନୁରୁ “Install app / Add to Home screen”; iPhone: Safari → Share → Add to Home Screen।', 'Android: browser menu → Install app / Add to Home screen. iPhone: Safari → Share → Add to Home Screen.')}</p>}</div></div>}
-    {offline && <div role="status" className="no-print flex items-center justify-center gap-2 bg-accent px-4 py-2 text-sm text-accent-foreground"><WifiOff className="h-4 w-4" />{L('ଅଫ୍‌ଲାଇନ୍ — ସଞ୍ଚିତ ତଥ୍ୟ ଦେଖୁଛନ୍ତି; ପେମେଣ୍ଟ୍ ଓ ପରୀକ୍ଷା ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଦରକାର।', 'Offline — viewing saved data. Payments and exams need internet.')}</div>}
-    <Dialog open={Boolean(me && permission === 'default' && !dismiss)} onOpenChange={open => { if (!open) setDismiss(true); }}>
-      <DialogContent className="no-print max-w-sm">
-        <Bell className="h-8 w-8 text-primary" />
-        <DialogTitle>{L('ସ୍କୁଲ୍ ସୂଚନା', 'School notifications')}</DialogTitle>
-        <DialogDescription>{me?.name} — {L('ସ୍କୁଲ୍‌ର ସୂଚନା ପାଇବାକୁ ଅନୁମତି ଦିଅନ୍ତୁ।', 'Allow notifications from your school.')}</DialogDescription>
-        <Button onClick={async () => { try { setPermission(await Notification.requestPermission()); } catch { setDismiss(true); } }}>{L('ଅନୁମତି ଦିଅନ୍ତୁ', 'Allow notifications')}</Button>
-        <Button variant="ghost" onClick={() => setDismiss(true)}>{L('ପରେ', 'Not now')}</Button>
-      </DialogContent>
-    </Dialog>
-    {me && permission === 'denied' && <div role="status" className="no-print border-b bg-muted px-4 py-2 text-center text-sm">{L('ସୂଚନା ବନ୍ଦ ଅଛି — ବ୍ରାଉଜର୍‌ର Site settingsରେ ଅନୁମତି ବଦଳାନ୍ତୁ।', 'Notifications are blocked. Change permission in your browser site settings.')}</div>}
-  </>;
+
+  const handleInstallClick = async () => {
+    if (install) {
+      await install.prompt();
+      const result = await install.userChoice;
+      if (result.outcome === "accepted") setInstall(null);
+    } else {
+      setHelp(true);
+    }
+  };
+
+  return (
+    <>
+      {/* PWA Install Banner (Top bar for mobile/desktop visitors) */}
+      {!standalone && (
+        <div className="no-print border-b bg-primary/10 text-primary-foreground">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <div className="flex items-center gap-2 text-foreground text-sm font-semibold">
+              <Smartphone className="h-4 w-4 text-primary" />
+              <span>{L("ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର PWA ଆପ୍", "SSVM Sankhula Official School App")}</span>
+            </div>
+            <Button size="sm" onClick={handleInstallClick} className="gap-1.5 font-bold shadow-sm">
+              <Download className="h-4 w-4" />
+              {L("ମୋବାଇଲ୍‌ରେ ଇନ୍‌ଷ୍ଟଲ୍ କରନ୍ତୁ", "Install on Mobile")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Offline Status */}
+      {offline && (
+        <div role="status" className="no-print flex items-center justify-center gap-2 bg-amber-500/20 px-4 py-2 text-sm text-amber-800 font-semibold">
+          <WifiOff className="h-4 w-4" />
+          {L("ଆପଣ ଅଫଲାଇନ୍ ଅଛନ୍ତି — ସଞ୍ଚିତ ତଥ୍ୟ ଦେଖୁଛନ୍ତି; ପେମେଣ୍ଟ୍ ଓ ପରୀକ୍ଷା ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଦରକାର।", "Offline — viewing saved data. Internet required for payments and exams.")}
+        </div>
+      )}
+
+      {/* Install Instructions Dialog (Android / iOS) */}
+      <Dialog open={help} onOpenChange={setHelp}>
+        <DialogContent className="no-print max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+              <Smartphone className="h-5 w-5 text-primary" />
+              {L("ଆପ୍ ଇନ୍‌ଷ୍ଟଲ୍ କରିବାର ସହଜ ଉପାୟ", "How to install School App")}
+            </DialogTitle>
+            <DialogDescription>
+              {L("ପ୍ଲେ-ଷ୍ଟୋର୍ ବିନା ସିଧାସଳଖ ଆପଣଙ୍କ ଫୋନ୍ ହୋମ୍ ସ୍କ୍ରିନ୍‌ରେ ସେଭ୍ କରନ୍ତୁ:", "Install directly to your home screen without Play Store:")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2 text-sm">
+            <div className="rounded-xl border bg-card p-3 space-y-2">
+              <p className="font-bold text-foreground flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Android (Chrome):
+              </p>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                ୧. ବ୍ରାଉଜର୍ ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                ୨. <strong>“Install app”</strong> କିମ୍ବା <strong>“Add to Home screen”</strong> ବାଛନ୍ତୁ।
+              </p>
+            </div>
+
+            <div className="rounded-xl border bg-card p-3 space-y-2">
+              <p className="font-bold text-foreground flex items-center gap-1.5">
+                <Share2 className="h-4 w-4 text-blue-600" /> iPhone / iPad (Safari):
+              </p>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                ୧. ତଳେ ଥିବା <strong>Share ବଟନ୍ (<Share2 className="inline h-3 w-3" />)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                ୨. ତଳକୁ ସ୍କ୍ରୋଲ୍ କରି <strong>“Add to Home Screen”</strong> ରେ କ୍ଲିକ୍ କରନ୍ତୁ।
+              </p>
+            </div>
+          </div>
+
+          <Button onClick={() => setHelp(false)} className="w-full">
+            {L("ଠିକ୍ ଅଛି (Got it)", "Got it")}
+          </Button>
+        </DialogContent>
+      </Dialog>
+
+      {/* Notification Permission Prompt */}
+      <Dialog open={Boolean(me && permission === "default" && !dismiss)} onOpenChange={(open) => !open && setDismiss(true)}>
+        <DialogContent className="no-print max-w-sm">
+          <DialogHeader>
+            <Bell className="h-8 w-8 text-primary" />
+            <DialogTitle>{L("ସ୍କୁଲ୍ ସୂଚନା ଓ ନୋଟିସ୍", "School notifications")}</DialogTitle>
+            <DialogDescription>
+              {me?.name} — {L("ପରୀକ୍ଷା, ଫଳାଫଳ, ଛୁଟି ଏବଂ ଜରୁରୀ ସୂଚନା ସିଧାସଳଖ ଫୋନ୍‌ରେ ପାଇବା ପାଇଁ ଅନୁମତି ଦିଅନ୍ତୁ।", "Allow notifications to receive exams, results, and emergency alerts.")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 pt-2">
+            <Button
+              className="flex-1"
+              onClick={async () => {
+                try {
+                  setPermission(await Notification.requestPermission());
+                } catch {
+                  setDismiss(true);
+                }
+              }}
+            >
+              {L("ଅନୁମତି ଦିଅନ୍ତୁ", "Allow")}
+            </Button>
+            <Button variant="ghost" onClick={() => setDismiss(true)}>
+              {L("ପରେ", "Later")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }

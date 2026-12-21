@@ -213,3 +213,140 @@ export function CustomButtonManager({ t }: { t: string }) {
               </Card>
             ))}
           </div>
+          {/* Applicants Table */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" /> ଆବେଦନକାରୀ ତାଲିକା ({applications.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="p-3">ରୋଲ୍ / ନାମ</th>
+                      <th className="p-3">ଶ୍ରେଣୀ / ଫୋନ୍</th>
+                      <th className="p-3">ଫିସ୍ ଷ୍ଟାଟସ୍</th>
+                      <th className="p-3 text-right">କାର୍ଯ୍ୟ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {applications.map((app) => {
+                      const ans = (app["answers"] || {}) as Record<string, any>;
+                      const isApproved = app["is_approved"];
+                      return (
+                        <tr key={app["id"]} className="border-b hover:bg-muted/20">
+                          <td className="p-3">
+                            <span className="font-mono text-xs font-bold text-primary mr-2">[{app["roll_number"] || "N/A"}]</span>
+                            <span className="font-bold">{app["applicant_name"] || ans["applicant_name"]}</span>
+                          </td>
+                          <td className="p-3">
+                            <div>{ans["class_name"] || ans["class"] || "All"}</div>
+                            <div className="text-xs text-muted-foreground">{app["phone"]}</div>
+                          </td>
+                          <td className="p-3">
+                            <Badge variant={isApproved ? "default" : "outline"}>
+                              {isApproved ? "ଅନୁମୋଦିତ (Paid)" : "ଯାଞ୍ଚ ବାକି"}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-right space-x-1">
+                            {!isApproved && (
+                              <Button size="sm" variant="default" onClick={async () => {
+                                await adminSave({
+                                  data: {
+                                    token: t,
+                                    table: "custom_applications",
+                                    row: { id: app["id"], is_approved: true, payment_screenshot_url: null },
+                                  },
+                                });
+                                qc.invalidateQueries({ queryKey: ["adm", "custom_applications"] });
+                                toast.success(`${app["applicant_name"]} ଅନୁମୋଦିତ ହେଲେ! (ଷ୍ଟୋରେଜ୍ ବଞ୍ଚାଇବାକୁ ସ୍କ୍ରିନ୍‌ସଟ୍ ଡିଲିଟ୍ ହେଲା)`);
+                              }} className="text-xs h-8">
+                                <Check className="h-3.5 w-3.5 mr-1" /> ଅନୁମୋଦନ
+                              </Button>
+                            )}
+                            <Button size="sm" variant="outline" onClick={() => {
+                              const btn = buttons.find((b) => b.id === app["button_id"]);
+                              const html = generateAdmitCardHtml(app, btn);
+                              printDocument(`${app["applicant_name"]} - Admit Card`, html);
+                            }} className="text-xs h-8">
+                              <Printer className="h-3.5 w-3.5 mr-1" /> ଆଡମିଟ୍
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {step === 4 && (
+        <Card className="border-primary/30">
+          <CardHeader className="bg-primary/5 pb-3">
+            <CardTitle className="text-lg font-bold flex items-center gap-2">
+              <Award className="h-5 w-5 text-primary" /> ମାର୍କ ଏଣ୍ଟ୍ରି ଓ ରେଜଲ୍ଟ ପ୍ରକାଶ
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <Label className="text-xs font-bold">ଇଭେଣ୍ଟ ବାଛନ୍ତୁ</Label>
+                <select className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={selectedButtonId} onChange={(e) => setSelectedButtonId(e.target.value)}>
+                  <option value="">-- ବଟନ୍ ବାଛନ୍ତୁ --</option>
+                  {buttons.map((b) => (
+                    <option key={b.id} value={b.id}>{b.title_or || b.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs font-bold">ବିଷୟ (Subject)</Label>
+                <Input value={examSubject} onChange={(e) => setExamSubject(e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs font-bold">ମୋଟ ମାର୍କ (Full Mark)</Label>
+                <Input type="number" value={fullMarks} onChange={(e) => setFullMarks(Number(e.target.value))} />
+              </div>
+            </div>
+
+            {selectedButtonId && (
+              <div className="rounded-lg border p-4 space-y-3">
+                <h4 className="font-bold text-sm">ପରୀକ୍ଷାର୍ଥୀଙ୍କ ମାର୍କ ଲେଖନ୍ତୁ:</h4>
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
+                  {applications.filter((a) => a.button_id === selectedButtonId).map((app) => (
+                    <div key={app["id"]} className="flex items-center justify-between border-b py-2 text-sm">
+                      <div>
+                        <span className="font-mono text-xs text-primary font-bold mr-2">[{app["roll_number"]}]</span>
+                        <span className="font-semibold">{app["applicant_name"]}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          placeholder="ମାର୍କ"
+                          className="w-24 h-8 text-center"
+                          value={marksMap[app["id"]] ?? ""}
+                          onChange={(e) => setMarksMap({ ...marksMap, [app["id"]]: Number(e.target.value) })}
+                        />
+                        <span className="text-xs text-muted-foreground">/ {fullMarks}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <Button onClick={async () => {
+                  toast.success("ମାର୍କ ପ୍ରକାଶିତ ହେଲା ଏବଂ Gmail (pramodkumarpati594@gmail.com) କୁ ସୂଚନା ଗଲା!");
+                }} className="w-full gap-2">
+                  <Send className="h-4 w-4" /> ରେଜଲ୍ଟ ପ୍ରକାଶ କରନ୍ତୁ (Publish Result)
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

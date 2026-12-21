@@ -54,14 +54,15 @@ function Portal() {
 
   if (!hydrated || meLoading) return <div className="p-12 text-center" role="status">Loading portal…</div>;
 
-  // ଡ୍ରାଇଭର୍ ଲଗ୍‌ଇନ୍
-  if (driverSession) {
+    // କେବଳ ଛାତ୍ର ବା ଶିକ୍ଷକ ଲଗ୍‌ଇନ୍ ନଥିଲେ ଡ୍ରାଇଭର୍ ପ୍ୟାନେଲ୍ ଆସିବ
+  if (!me && driverSession) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8">
         <DriverPanel driver={driverSession} onLogout={() => setDriverSession(null)} />
       </div>
     );
   }
+  
 
   // ଲଗ୍‌ଇନ୍ ନଥିଲେ
   if (!me || !token) {

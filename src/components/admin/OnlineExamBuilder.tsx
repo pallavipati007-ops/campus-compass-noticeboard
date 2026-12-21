@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,9 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  staffCreateExam, staffExams, ocrScan, type OcrQuestion
+  staffCreateExam, staffExams, ocrScan, staffAiGenerateQuestions, type OcrQuestion
 } from "@/lib/staff.functions";
-import { compressImage, errMsg } from "@/lib/files";
+import { compressImage } from "@/lib/files";
 import {
   SCHOOL_CLASSES, EXAM_LANGUAGES, examLangLabel, parsePastedQuestions, type ExamLang
 } from "@/lib/portal-rules";
@@ -30,17 +29,19 @@ const blank = (): OcrQuestion => ({
 const toIso = (v: string) => (v ? new Date(v).toISOString() : null);
 
 export function OnlineExamBuilder({ t }: { t: string }) {
-  const [activeMode, setActiveMode] = useState<"manual" | "paste" | "ai" | "photo">("manual");
+  const [activeMode, setActiveMode] = useState<"manual" | "paste" | "ai" | "photo">("ai");
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("ଗଣିତ");
   const [duration, setDuration] = useState(30);
-  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
+  const [selectedClasses, setSelectedClasses] = useState<string[]>(["ଦଶମ"]);
   const [languages, setLanguages] = useState<ExamLang[]>(["or", "en"]);
   const [questionLang, setQuestionLang] = useState<ExamLang>("or");
   const [opensAt, setOpens] = useState("");
   const [closesAt, setCloses] = useState("");
   const [paste, setPaste] = useState("");
   const [aiTopic, setAiTopic] = useState("");
+  const [aiCount, setAiCount] = useState(5);
+  const [aiBusy, setAiBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [questions, setQuestions] = useState<OcrQuestion[]>([blank()]);
@@ -48,6 +49,7 @@ export function OnlineExamBuilder({ t }: { t: string }) {
   const qc = useQueryClient();
   const create = useServerFn(staffCreateExam);
   const scan = useServerFn(ocrScan);
+  const aiGen = useServerFn(staffAiGenerateQuestions);
   const exams = useQuery({ queryKey: ["admin-all-exams", t], queryFn: () => staffExams({ data: { token: t } }) });
 
   const toggleClass = (c: string) =>
@@ -78,37 +80,60 @@ export function OnlineExamBuilder({ t }: { t: string }) {
       const img = await compressImage(file);
       const res = await scan({ data: { token: t, ...img, mode: "questions", subject } });
       if (!res.questions?.length) throw new Error("ଫଟୋରୁ ପ୍ରଶ୍ନ ପଢ଼ିହେଲା ନାହିଁ। ସଫା ଫଟୋ ଦିଅନ୍ତୁ।");
-      setQuestions((prev) => [...prev, ...res.questions]);
-      toast.success(`${res.questions.length} ଟି ପ୍ରଶ୍ନ OCR ସ୍କାନ୍ ହୋଇ ଯୋଡ଼ାଗଲା!`);
+      setQuestions(res.questions);
+      toast.success(`${res.questions.length} ଟି ପ୍ରଶ୍ନ ଫଟୋରୁ ସ୍କାନ୍ ହୋଇ ପ୍ରସ୍ତୁତ ହେଲା!`);
     } catch (err: any) {
-      toast.error(err.message || "ସ୍କାନ୍ ବିଫଳ ହେଲା");
+      toast.error(err.message || "ଫଟୋ ସ୍କାନ୍ ବିଫଳ ହେଲା");
     } finally {
       setScanning(false);
     }
   };
 
-  const handleAiGenerate = () => {
+  const handleAiGenerate = async () => {
     if (!aiTopic.trim()) {
-      toast.error("ଦୟାକରି ବିଷୟ ବା ପାଠର ନାମ ଲେଖନ୍ତୁ");
+      toast.error("ଦୟାକରି ବିଷୟ ବା ଅଧ୍ୟାୟର ନାମ ଲେଖନ୍ତୁ।");
       return;
     }
-    const sampleAiQuestions: OcrQuestion[] = [
-      {
-        question: `${aiTopic}: ନିମ୍ନଲିଖିତ ମଧ୍ୟରୁ କେଉଁଟି ସଠିକ୍ ଉତ୍ତର?`,
-        options: ["ବିକଳ୍ପ କ", "ବିକଳ୍ପ ଖ", "ବିକଳ୍ପ ଗ", "ବିକଳ୍ପ ଘ"],
-        correct_index: 0,
-        diagram_note: "ଜ୍ୟାମିତିକ ଚିତ୍ର: ସମକୋଣୀ ତ୍ରିଭୁଜ ABC (କୋଣ B = ୯୦°)",
-      },
-      {
-        question: `${aiTopic}: ସୂତ୍ର ଅନୁସାରେ ଏହାର ମାନ ନିର୍ଣ୍ଣୟ କର।`,
-        options: ["୧୦", "୨୦", "୩୦", "୪୦"],
-        correct_index: 1,
-        diagram_note: "",
-      },
-    ];
-    setQuestions((prev) => [...prev.filter((q) => q.question.trim()), ...sampleAiQuestions]);
-    toast.success("ବିଦ୍ୟା AI ଦ୍ୱାରା ଡାଇଗ୍ରାମ ନୋଟ୍ ସହ ପ୍ରଶ୍ନ ପ୍ରସ୍ତୁତ ହେଲା!");
-    setAiTopic("");
+    setAiBusy(true);
+    try {
+      const targetClass = selectedClasses[0] || "ଦଶମ";
+      const res = await aiGen({
+        data: {
+          token: t,
+          subject,
+          className: targetClass,
+          topic: aiTopic.trim(),
+          count: aiCount,
+          mode: "mcq",
+        },
+      });
+
+      let parsed: { questions?: OcrQuestion[] } = {};
+      try {
+        const clean = res.raw.replace(/```json/gi, "").replace(/```/g, "").trim();
+        parsed = JSON.parse(clean);
+      } catch {
+        toast.error("AI ପ୍ରଶ୍ନ ପ୍ରସ୍ତୁତିରେ ତ୍ରୁଟି ହେଲା, ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।");
+        return;
+      }
+
+      const validQuestions = (parsed.questions ?? []).map((q) => ({
+        question: q.question,
+        options: Array.from({ length: 4 }, (_, idx) => q.options?.[idx] ?? `ବିକଳ୍ପ ${idx + 1}`),
+        correct_index: Math.max(0, Math.min(3, Number(q.correct_index) || 0)),
+        diagram_note: q.diagram_note || "",
+      }));
+
+      if (!validQuestions.length) throw new Error("କୌଣସି ପ୍ରଶ୍ନ ବନିପାରିଲା ନାହିଁ।");
+
+      setQuestions((prev) => [...prev.filter((q) => q.question.trim()), ...validQuestions]);
+      toast.success(`${validQuestions.length} ଟି ପ୍ରଶ୍ନ ବିଦ୍ୟା AI ଦ୍ୱାରା ପ୍ରସ୍ତୁତ ହେଲା!`);
+      setAiTopic("");
+    } catch (err: any) {
+      toast.error(err.message || "ବିଦ୍ୟା AI ପ୍ରଶ୍ନ ବନାଇପାରିଲା ନାହିଁ।");
+    } finally {
+      setAiBusy(false);
+    }
   };
 
   const handlePublish = async (e: React.FormEvent) => {
@@ -119,32 +144,38 @@ export function OnlineExamBuilder({ t }: { t: string }) {
     }
     const valid = questions.filter((q) => q.question.trim());
     if (!valid.length) {
-      toast.error("ଅତିକମରେ ଗୋଟିଏ ସମ୍ପୂର୍ଣ୍ଣ ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ");
+      toast.error("ଅତିକମରେ ଗୋଟିଏ ପ୍ରଶ୍ନ ରଖନ୍ତୁ");
       return;
+    }
+    for (const [idx, q] of valid.entries()) {
+      if (q.options.some((o) => !o.trim())) {
+        toast.error(`ପ୍ରଶ୍ନ #${idx + 1} ର ସମସ୍ତ ୪ଟି ବିକଳ୍ପ ଲେଖନ୍ତୁ`);
+        return;
+      }
     }
     setBusy(true);
     try {
       await create({
         data: {
           token: t,
-          title,
+          title: title.trim() || `${subject} - ମୂଲ୍ୟାୟନ ପରୀକ୍ଷା`,
+          className: selectedClasses[0]!,
+          classNames: selectedClasses,
           subject,
           duration,
-          className: selectedClasses[0] ?? "ସମସ୍ତ",
-          classNames: selectedClasses,
-          languages,
-          questionLang,
           opensAt: toIso(opensAt),
           closesAt: toIso(closesAt),
+          languages,
+          questionLang,
           questions: valid,
         },
       });
       toast.success("ଅନଲାଇନ୍ ପରୀକ୍ଷା ସଫଳତାର ସହ ପ୍ରକାଶିତ ହେଲା!");
       setTitle("");
       setQuestions([blank()]);
-      qc.invalidateQueries({ queryKey: ["admin-all-exams"] });
+      void qc.invalidateQueries({ queryKey: ["admin-all-exams"] });
     } catch (err: any) {
-      toast.error(errMsg(err));
+      toast.error(err.message || "ପରୀକ୍ଷା ପ୍ରକାଶନ ବିଫଳ ହେଲା");
     } finally {
       setBusy(false);
     }
@@ -153,145 +184,274 @@ export function OnlineExamBuilder({ t }: { t: string }) {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl font-bold text-primary">
-            <GraduationCap className="h-5 w-5" />
-            ଅନଲାଇନ୍ ପରୀକ୍ଷା ପ୍ରଶ୍ନ ନିର୍ମାଣ (Admin Panel)
+        <CardHeader className="bg-primary/5 pb-3">
+          <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary">
+            <GraduationCap className="h-4 w-4" />
+            <span>ଅନଲାଇନ୍ ପରୀକ୍ଷା ନିର୍ମାତା (Online Exam Builder)</span>
           </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            ୧୩ଟି ଶ୍ରେଣୀର ପିଲାଙ୍କ ପାଇଁ କ୍ୟାମେରା ପ୍ରୋଟେକ୍ଟେଡ୍ ବ୍ରାଉଜର୍ ପରୀକ୍ଷା ନିର୍ମାଣ କରନ୍ତୁ।
-          </p>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handlePublish} className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label className="text-xs font-semibold">ପରୀକ୍ଷାର ନାମ</label>
-                <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ଯଥା: ସାପ୍ତାହିକ ମୂଲ୍ୟାୟନ ୨୦୨୬" className="mt-1" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold">ବିଷୟ (Subject)</label>
-                <Input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="ଯଥା: ଗଣିତ / ବିଜ୍ଞାନ" className="mt-1" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold">ସମୟ (ମିନିଟ୍)</label>
-                <Input required type="number" min="5" max="180" value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="mt-1" />
-              </div>
-            </div>
-
+        <CardContent className="space-y-4 pt-4 text-xs">
+          <form onSubmit={handlePublish} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-semibold">ପରୀକ୍ଷା ଆରମ୍ଭ ସମୟ (Opens At)</label>
-                <Input type="datetime-local" value={opensAt} onChange={(e) => setOpens(e.target.value)} className="mt-1" />
+                <label className="text-xs font-semibold">ପରୀକ୍ଷାର ଶୀର୍ଷକ</label>
+                <Input
+                  placeholder="ଯଥା: ଅର୍ଦ୍ଧବାର୍ଷିକ ପରୀକ୍ଷା ୨୦୨୬"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-1 text-xs"
+                />
               </div>
               <div>
-                <label className="text-xs font-semibold">ପରୀକ୍ଷା ଶେଷ ସମୟ (Closes At)</label>
-                <Input type="datetime-local" value={closesAt} onChange={(e) => setCloses(e.target.value)} className="mt-1" />
+                <label className="text-xs font-semibold">ବିଷୟ</label>
+                <select
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="mt-1 w-full rounded-md border bg-background p-2 text-xs"
+                >
+                  <option value="ଗଣିତ">ଗଣିତ</option>
+                  <option value="ବିଜ୍ଞାନ">ବିଜ୍ଞାନ</option>
+                  <option value="ସାହିତ୍ୟ">ସାହିତ୍ୟ (MIL)</option>
+                  <option value="ଇଂରାଜୀ">ଇଂରାଜୀ</option>
+                  <option value="ସାମାଜିକ ବିଜ୍ଞାନ">ସାମାଜିକ ବିଜ୍ଞାନ</option>
+                  <option value="ସଂସ୍କୃତ">ସଂସ୍କୃତ</option>
+                  <option value="ସାଧାରଣ ଜ୍ଞାନ">ସାଧାରଣ ଜ୍ଞାନ</option>
+                </select>
               </div>
             </div>
 
-            {/* 13 Classes Selector */}
-            <div className="rounded-xl border p-3 bg-muted/20">
-              <div className="flex items-center justify-between pb-2 mb-2 border-b">
-                <span className="text-xs font-bold text-primary">କେଉଁ କ୍ଲାସ୍ ପରୀକ୍ଷା ଦେବେ (୧୩ଟି ଶ୍ରେଣୀ):</span>
-                <Button type="button" size="sm" variant="ghost" onClick={selectAllClasses} className="text-xs h-7 text-primary">
-                  {selectedClasses.length === SCHOOL_CLASSES.length ? "ସବୁ ବାଦ୍ ଦିଅନ୍ତୁ" : "ସମସ୍ତ ଶ୍ରେଣୀ ବାଛନ୍ତୁ"}
+            {/* Class Multi-Select Dropdown */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold">ପରୀକ୍ଷା ଦେବାକୁ ଥିବା ଶ୍ରେଣୀ ବାଛନ୍ତୁ</label>
+                <Button type="button" variant="ghost" size="sm" onClick={selectAllClasses} className="h-6 text-[11px]">
+                  {selectedClasses.length === SCHOOL_CLASSES.length ? "ସବୁ ହଟାନ୍ତୁ" : "ସବୁ ଶ୍ରେଣୀ ବାଛନ୍ତୁ"}
                 </Button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {SCHOOL_CLASSES.map((c) => (
-                  <label key={c} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs cursor-pointer transition ${selectedClasses.includes(c) ? "bg-primary text-primary-foreground font-bold border-primary" : "bg-card hover:bg-muted"}`}>
-                    <input type="checkbox" checked={selectedClasses.includes(c)} onChange={() => toggleClass(c)} className="rounded" />
-                    {c}
-                  </label>
-                ))}
+              <div className="flex flex-wrap gap-1.5">
+                {SCHOOL_CLASSES.map((c) => {
+                  const sel = selectedClasses.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => toggleClass(c)}
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium border transition ${
+                        sel ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground border-border"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 4 Method Input Tabs */}
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="text-xs font-semibold">ସମୟ ଅବଧି (ମିନିଟ୍)</label>
+                <Input
+                  type="number"
+                  min={5}
+                  max={180}
+                  value={duration}
+                  onChange={(e) => setDuration(Number(e.target.value) || 30)}
+                  className="mt-1 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">ଆରମ୍ଭ ସମୟ (ଇଚ୍ଛାଧୀନ)</label>
+                <Input type="datetime-local" value={opensAt} onChange={(e) => setOpens(e.target.value)} className="mt-1 text-xs" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">ଶେଷ ସମୟ (ଇଚ୍ଛାଧୀନ)</label>
+                <Input type="datetime-local" value={closesAt} onChange={(e) => setCloses(e.target.value)} className="mt-1 text-xs" />
+              </div>
+            </div>
+
+            {/* 4 Generation Modes */}
             <div className="flex flex-wrap gap-2 pt-2 border-t">
-              <Button type="button" size="sm" variant={activeMode === "manual" ? "default" : "outline"} onClick={() => setActiveMode("manual")} className="gap-1 text-xs">
-                <Plus className="h-3.5 w-3.5" /> ୧. ନିଜେ ଲେଖି
+              <Button
+                type="button"
+                size="sm"
+                variant={activeMode === "ai" ? "default" : "outline"}
+                onClick={() => setActiveMode("ai")}
+                className="gap-1 text-xs"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> ୧. ବିଦ୍ୟା AI
               </Button>
-              <Button type="button" size="sm" variant={activeMode === "paste" ? "default" : "outline"} onClick={() => setActiveMode("paste")} className="gap-1 text-xs">
-                <ClipboardPaste className="h-3.5 w-3.5" /> ୨. ବାକ୍ସରେ Paste
+              <Button
+                type="button"
+                size="sm"
+                variant={activeMode === "manual" ? "default" : "outline"}
+                onClick={() => setActiveMode("manual")}
+                className="gap-1 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" /> ୨. ହାତରେ ଲେଖି
               </Button>
-              <Button type="button" size="sm" variant={activeMode === "ai" ? "default" : "outline"} onClick={() => setActiveMode("ai")} className="gap-1 text-xs">
-                <Sparkles className="h-3.5 w-3.5" /> ୩. ବିଦ୍ୟା AI (ଡାଇଗ୍ରାମ)
+              <Button
+                type="button"
+                size="sm"
+                variant={activeMode === "paste" ? "default" : "outline"}
+                onClick={() => setActiveMode("paste")}
+                className="gap-1 text-xs"
+              >
+                <ClipboardPaste className="h-3.5 w-3.5" /> ୩. Paste କରନ୍ତୁ
               </Button>
-              <Button type="button" size="sm" variant={activeMode === "photo" ? "default" : "outline"} onClick={() => setActiveMode("photo")} className="gap-1 text-xs">
-                <ScanLine className="h-3.5 w-3.5" /> ୪. ଫଟୋ ଅପଲୋଡ୍ (OCR)
+              <Button
+                type="button"
+                size="sm"
+                variant={activeMode === "photo" ? "default" : "outline"}
+                onClick={() => setActiveMode("photo")}
+                className="gap-1 text-xs"
+              >
+                <ScanLine className="h-3.5 w-3.5" /> ୪. ଫଟୋ (OCR)
               </Button>
             </div>
 
-            {activeMode === "paste" && (
-              <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
-                <label className="text-xs font-bold">ପ୍ରଶ୍ନପତ୍ରର ଲେଖା ଏଠାରେ Paste କରନ୍ତୁ:</label>
-                <Textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"୧. ଓଡ଼ିଶାର ରାଜଧାନୀ କିଏ?\nA. କଟକ\nB. ଭୁବନେଶ୍ୱର\nC. ପୁରୀ\nD. ବାଲେଶ୍ୱର\nଉତ୍ତର: B"} className="font-mono text-xs min-h-24" />
-                <Button type="button" size="sm" onClick={readPaste} disabled={!paste.trim()} className="text-xs">ପ୍ରଶ୍ନପତ୍ର ପଢ଼ି ଯୋଡ଼ନ୍ତୁ</Button>
-              </div>
-            )}
-
+            {/* AI Generation Box */}
             {activeMode === "ai" && (
-              <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
-                <label className="text-xs font-bold">ବିଷୟ ବା ପାଠର ନାମ ଲେଖନ୍ତୁ (ବିଦ୍ୟା AI ପ୍ରଶ୍ନ ପ୍ରସ୍ତୁତ କରିବ):</label>
-                <div className="flex gap-2">
-                  <Input value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} placeholder="ଯଥା: ତ୍ରିଭୁଜର କ୍ଷେତ୍ରଫଳ, ଉତ୍କଳ ଗୌରବ ମଧୁସୂଦନ ଦାସ..." className="text-xs" />
-                  <Button type="button" size="sm" onClick={handleAiGenerate} className="text-xs shrink-0">
-                    <Sparkles className="h-3.5 w-3.5 mr-1" /> ପ୍ରଶ୍ନ ଗଢ଼ନ୍ତୁ
+              <div className="rounded-lg border bg-primary/5 p-3 space-y-2">
+                <div className="font-bold text-primary flex items-center gap-1.5 text-xs">
+                  <Sparkles className="h-4 w-4" />
+                  <span>ବିଦ୍ୟା AI ଅନଲାଇନ୍ MCQ ଜେନେରେଟର୍</span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-4">
+                  <div className="sm:col-span-3">
+                    <Input
+                      placeholder="ଯଥା: ବୀଜଗଣିତ - ଦ୍ୱିଘାତ ସମୀକରଣ କିମ୍ବା ଆମ ରାଜ୍ୟର ନଦୀନାଳ..."
+                      value={aiTopic}
+                      onChange={(e) => setAiTopic(e.target.value)}
+                      className="text-xs bg-background"
+                      disabled={aiBusy}
+                    />
+                  </div>
+                  <div>
+                    <select
+                      value={aiCount}
+                      onChange={(e) => setAiCount(Number(e.target.value))}
+                      className="w-full rounded border bg-background p-2 text-xs"
+                      disabled={aiBusy}
+                    >
+                      <option value={3}>୩ ଟି ପ୍ରଶ୍ନ</option>
+                      <option value={5}>୫ ଟି ପ୍ରଶ୍ନ</option>
+                      <option value={10}>୧୦ ଟି ପ୍ରଶ୍ନ</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex justify-end pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleAiGenerate}
+                    disabled={aiBusy || !aiTopic.trim()}
+                    className="text-xs gap-1.5 font-bold"
+                  >
+                    {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    {aiBusy ? "ପ୍ରଶ୍ନ ପ୍ରସ୍ତୁତ ହେଉଛି..." : "MCQ ପ୍ରଶ୍ନ ବନାନ୍ତୁ"}
                   </Button>
                 </div>
               </div>
             )}
 
-            {activeMode === "photo" && (
+            {/* Paste Box */}
+            {activeMode === "paste" && (
               <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
-                <label className="text-xs font-bold">ଗ୍ୟାଲେରୀରୁ ପ୍ରଶ୍ନପତ୍ରର ଫଟୋ ବାଛନ୍ତୁ (OCR Scan):</label>
-                <Input type="file" accept="image/*" onChange={handlePhotoUpload} disabled={scanning} className="text-xs" />
-                {scanning && <p className="text-xs text-primary flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> ବିଦ୍ୟା AI ଫଟୋରୁ ପ୍ରଶ୍ନ ପଢୁଛି...</p>}
+                <label className="text-xs font-semibold">ପ୍ରଶ୍ନ ଲେଖା ଏଠାରେ Paste କରନ୍ତୁ:</label>
+                <Textarea
+                  rows={4}
+                  placeholder="୧. ତ୍ରିଭୁଜର ତିନିକୋଣର ସମଷ୍ଟି କେତେ?&#10;A. ୯୦°&#10;B. ୧୮୦°&#10;C. ୩୬୦°&#10;D. ୨୭୦°"
+                  value={paste}
+                  onChange={(e) => setPaste(e.target.value)}
+                  className="font-mono text-xs"
+                />
+                <Button type="button" size="sm" onClick={readPaste} disabled={!paste.trim()} className="text-xs">
+                  ପ୍ରଶ୍ନ ପଢ଼ି ଯୋଡ଼ନ୍ତୁ
+                </Button>
               </div>
             )}
 
-            {/* Questions List */}
-            <div className="space-y-4 pt-2">
+            {/* Photo OCR */}
+            {activeMode === "photo" && (
+              <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
+                <label className="text-xs font-semibold">ଗ୍ୟାଲେରୀରୁ ପ୍ରଶ୍ନପତ୍ର ଫଟୋ ବାଛନ୍ତୁ (OCR):</label>
+                <Input type="file" accept="image/*" onChange={handlePhotoUpload} disabled={scanning} className="text-xs" />
+                {scanning && (
+                  <p className="text-xs text-primary flex items-center gap-1">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> ବିଦ୍ୟା AI ଫଟୋରୁ ପ୍ରଶ୍ନ ପଢୁଛି...
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Question Cards List */}
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold">ପ୍ରଶ୍ନ ତାଲିକା ({questions.length} ଟି ପ୍ରଶ୍ନ):</span>
-                <Button type="button" size="sm" variant="outline" onClick={() => setQuestions([...questions, blank()])} className="text-xs gap-1">
-                  <Plus className="h-3.5 w-3.5" /> ପ୍ରଶ୍ନ ଯୋଡ଼ନ୍ତୁ
+                <span className="font-bold text-xs">ପ୍ରଶ୍ନ ସମୂହ ({questions.length})</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setQuestions((q) => [...q, blank()])}
+                  className="h-7 text-xs gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" /> ନୂଆ ପ୍ରଶ୍ନ ଯୋଡ଼ନ୍ତୁ
                 </Button>
               </div>
 
-              {questions.map((q, i) => (
-                <div key={i} className="space-y-3 rounded-lg border p-3 bg-card shadow-sm">
-                  <div className="flex items-center justify-between border-b pb-2">
-                    <span className="font-bold text-xs text-primary">ପ୍ରଶ୍ନ {i + 1}</span>
+              {questions.map((q, idx) => (
+                <div key={idx} className="rounded-lg border bg-card p-3 space-y-2 text-xs shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-primary">ପ୍ରଶ୍ନ #{idx + 1}</span>
                     {questions.length > 1 && (
-                      <Button type="button" size="icon" variant="ghost" onClick={() => setQuestions(questions.filter((_, j) => i !== j))} className="h-6 w-6 text-destructive">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setQuestions((all) => all.filter((_, j) => j !== idx))}
+                        className="h-6 w-6 p-0 text-destructive"
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     )}
                   </div>
-
-                  <Textarea required placeholder="ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ..." value={q.question} onChange={(e) => update(i, { question: e.target.value })} className="text-xs min-h-16" />
-
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {q.options.map((opt, j) => (
-                      <label key={j} className="flex items-center gap-2 border rounded p-1.5 bg-background text-xs">
-                        <input type="radio" name={`correct-${i}`} checked={q.correct_index === j} onChange={() => update(i, { correct_index: j })} />
-                        <span className="font-bold text-muted-foreground">{String.fromCharCode(65 + j)}.</span>
-                        <Input required placeholder={`ବିକଳ୍ପ ${String.fromCharCode(65 + j)}`} value={opt} onChange={(e) => update(i, { options: q.options.map((v, k) => (k === j ? e.target.value : v)) })} className="h-7 text-xs" />
-                      </label>
+                  <Input
+                    placeholder="ପ୍ରଶ୍ନର ବିବରଣୀ ଲେଖନ୍ତୁ..."
+                    value={q.question}
+                    onChange={(e) => update(idx, { question: e.target.value })}
+                    className="text-xs"
+                  />
+                  <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                    {q.options.map((opt, oi) => (
+                      <div key={oi} className="flex items-center gap-1.5">
+                        <input
+                          type="radio"
+                          name={`correct-${idx}`}
+                          checked={q.correct_index === oi}
+                          onChange={() => update(idx, { correct_index: oi })}
+                          className="h-3.5 w-3.5 text-primary"
+                          title="ସଠିକ୍ ଉତ୍ତର ବାଛନ୍ତୁ"
+                        />
+                        <Input
+                          placeholder={`ବିକଳ୍ପ ${String.fromCharCode(65 + oi)}`}
+                          value={opt}
+                          onChange={(e) => {
+                            const opts = [...q.options];
+                            opts[oi] = e.target.value;
+                            update(idx, { options: opts });
+                          }}
+                          className="text-xs"
+                        />
+                      </div>
                     ))}
                   </div>
-
-                  <Input placeholder="ଡାଇଗ୍ରାମ ବିବରଣୀ (ଐଚ୍ଛିକ - ଯଥା: ତ୍ରିଭୁଜ ABC ର ଚିତ୍ର)" value={q.diagram_note} onChange={(e) => update(i, { diagram_note: e.target.value })} className="h-7 text-xs font-mono" />
                 </div>
               ))}
             </div>
 
-            <Button type="submit" disabled={busy || !selectedClasses.length} className="w-full text-sm font-bold">
-              {busy ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-              ସମସ୍ତ ପ୍ରଶ୍ନ ଯାଞ୍ଚ ହେଲା · ଅନଲାଇନ୍ ପରୀକ୍ଷା ପ୍ରକାଶ କରନ୍ତୁ
+            <Button type="submit" disabled={busy} className="w-full text-xs font-bold gap-1.5">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {busy ? "ପ୍ରକାଶିତ ହେଉଛି..." : "ଅନଲାଇନ୍ ପରୀକ୍ଷା ପ୍ରକାଶ କରନ୍ତୁ (Publish Exam)"}
             </Button>
           </form>
         </CardContent>

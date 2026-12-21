@@ -153,17 +153,9 @@ function AdminPage() {
         {tab === "staff_chat" && <StaffChat role="admin" userName="ପ୍ରଧାନ ଆଚାର୍ଯ୍ୟ (Admin)" />}
         
         
-        {tab === "notices" && (
-          <div className="space-y-8">
-            <TableEditor t={t} table="notices" title="ନୋଟିସ୍" fields={[
-              { k: "title_or", l: "Title (ଓଡ଼ିଆ)" }, { k: "title_en", l: "Title (English)" }, { k: "body", l: "Details", type: "textarea" },
-              { k: "is_pinned", l: "Pinned", type: "bool" },
-            ]} />
-            <TableEditor t={t} table="notifications" title="ଫୋନ୍ ସୂଚନା ପଠାନ୍ତୁ" fields={[
-              { k: "title", l: "Title" }, { k: "body", l: "Message", type: "textarea" }, { k: "audience", l: "Audience (all/student/teacher)" },
-            ]} />
-          </div>
-        )}
+        
+        {tab === "notices" && <WhatsAppNoticeBroadcaster t={t} />}
+        
         {tab === "gallery" && (
           <TableEditor t={t} table="gallery" title="ଗ୍ୟାଲେରୀ ଫଟୋ" fields={[
             { k: "image_url", l: "Photo", type: "image" }, { k: "caption", l: "Caption" }, { k: "category", l: "Category" },

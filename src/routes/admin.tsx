@@ -65,7 +65,6 @@ const TABS = [
   { id: "gallery", label: "ଫଟୋ ଗ୍ୟାଲେରୀ", icon: ImageIcon },
   { id: "achievements", label: "ଆମ ସଫଳତା", icon: Trophy },
   { id: "repository", label: "ପ୍ରଶ୍ନ ଭଣ୍ଡାର / ବିଜ୍ଞପ୍ତି", icon: BookOpen },
-  { id: "gallery", label: "ଗ୍ୟାଲେରୀ", icon: ImageIcon },
   { id: "keys", label: "AI Keys", icon: KeyRound },
   { id: "password", label: "ପାସୱାର୍ଡ", icon: Lock },
 ] as const;

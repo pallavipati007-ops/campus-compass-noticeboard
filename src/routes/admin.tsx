@@ -160,17 +160,48 @@ function AdminPage() {
         
         {tab === "notices" && <WhatsAppNoticeBroadcaster t={t} />}
         
-        {tab === "gallery" && (
-          <TableEditor t={t} table="gallery" title="ଗ୍ୟାଲେରୀ ଫଟୋ" fields={[
-            { k: "image_url", l: "Photo", type: "image" }, { k: "caption", l: "Caption" }, { k: "category", l: "Category" },
-          ]} />
+                {tab === "gallery" && (
+          <TableEditor
+            t={t}
+            table="gallery"
+            title="ଫଟୋ ଗ୍ୟାଲେରୀ (School Photos)"
+            filter={(r) => r["category"] !== "achievement"}
+            defaults={{ category: "general" }}
+            fields={[
+              { k: "image_url", l: "Photo / ଫଟୋ", type: "image" },
+              { k: "caption", l: "Caption / ବିବରଣୀ" },
+              { k: "category", l: "Category" },
+            ]}
+          />
         )}
-        {tab === "keys" && <Keys t={t} />}
-        {tab === "password" && <Password t={t} />}
-      </section>
-    </div>
-  );
-}
+        {tab === "achievements" && (
+          <TableEditor
+            t={t}
+            table="gallery"
+            title="ଆମ ସଫଳତା (Student Achievements & Awards)"
+            filter={(r) => r["category"] === "achievement"}
+            defaults={{ category: "achievement" }}
+            fields={[
+              { k: "image_url", l: "Achiever Photo / ଫଟୋ", type: "image" },
+              { k: "caption", l: "Student Name & Award / ଛାତ୍ରଛାତ୍ରୀଙ୍କ ନାମ ଓ ସଫଳତା" },
+              { k: "category", l: "Category (achievement)" },
+            ]}
+          />
+        )}
+        {tab === "repository" && (
+          <TableEditor
+            t={t}
+            table="repository"
+            title="ପ୍ରଶ୍ନ ଭଣ୍ଡାର ଓ ବିଜ୍ଞପ୍ତି (Question Bank & Documents)"
+            fields={[
+              { k: "title", l: "ଶୀର୍ଷକ (Title)" },
+              { k: "class_name", l: "ଶ୍ରେଣୀ (Class: ଅରୁଣ ରୁ ଦଶମ, ସମସ୍ତ)" },
+              { k: "subject", l: "ବିଷୟ (Subject)" },
+              { k: "file_url", l: "ଫାଇଲ୍ / PDF URL" },
+            ]}
+          />
+        )}
+
 
 function Card({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (

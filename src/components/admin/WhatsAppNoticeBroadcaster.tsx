@@ -150,3 +150,110 @@ export function WhatsAppNoticeBroadcaster({ t }: { t: string }) {
       setSending(false);
     }
   };
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader className="border-b bg-gradient-to-r from-emerald-500/10 via-primary/5 to-teal-500/10 pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Bell className="h-5 w-5 text-emerald-600 animate-bounce" />
+            ନୋଟିସ୍ ଓ WhatsApp ପ୍ରସାରଣ (Unified Notification Desk)
+          </CardTitle>
+          <p className="text-xs text-muted-foreground">
+            ଗୋଟିଏ କ୍ଲିକ୍‌ରେ ନୋଟିସ୍ ବୋର୍ଡ଼, ମୋବାଇଲ୍ PWA ନୋଟିଫିକେସନ୍ ଏବଂ WhatsApp କୁ ପଠାନ୍ତୁ।
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-4">
+          <div>
+            <label className="text-xs font-semibold">କାହା ପାଇଁ ପଠାଇବେ (Target Audience)</label>
+            <select
+              className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              value={audienceType}
+              onChange={(e: any) => setAudienceType(e.target.value)}
+            >
+              <option value="all">ସମସ୍ତେ (All Students, Parents & Staff)</option>
+              <option value="classes">ନିର୍ଦ୍ଦିଷ୍ଟ ଶ୍ରେଣୀ (Specific Class)</option>
+              <option value="teacher">କେବଳ ଶିକ୍ଷକ / ଗୁରୁଜୀ-ଗୁରୁମା (Teachers Only)</option>
+              <option value="driver">କେବଳ ସ୍କୁଲ୍ ବସ୍ ଚାଳକ (Bus Drivers Only)</option>
+            </select>
+          </div>
+
+          {audienceType === "classes" && (
+            <div className="rounded-lg border bg-muted/40 p-3">
+              <label className="mb-2 block text-xs font-semibold text-primary">
+                ଶ୍ରେଣୀ ବାଛନ୍ତୁ (ଏକାଧିକ ଶ୍ରେଣୀ ଚୟନ କରିପାରିବେ):
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {SCHOOL_CLASSES.map((cls) => {
+                  const active = selectedClasses.includes(cls);
+                  return (
+                    <button
+                      key={cls}
+                      type="button"
+                      onClick={() => toggleClass(cls)}
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "border bg-background text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {cls} {active && "✓"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="text-xs font-semibold">ବିଜ୍ଞପ୍ତି ଶୀର୍ଷକ (Notice Title) *</label>
+            <Input
+              placeholder="ଯଥା: ସାପ୍ତାହିକ ପରୀକ୍ଷା / ଛୁଟି ସୂଚନା..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold">ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ (Notice Body) *</label>
+            <Textarea
+              placeholder="ବିସ୍ତୃତ ବିବରଣୀ ଲେଖନ୍ତୁ..."
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              className="mt-1"
+              rows={4}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+            <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPinned}
+                onChange={(e) => setIsPinned(e.target.checked)}
+                className="h-4 w-4 rounded border-primary text-primary"
+              />
+              <Pin className="h-3.5 w-3.5 text-amber-600" /> ମୁଖ୍ୟ ନୋଟିସ୍ ଭାବେ Pin କରନ୍ତୁ
+            </label>
+
+            <div className="flex gap-2">
+              {lastWaLink && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="gap-2 border-emerald-500 text-emerald-600 hover:bg-emerald-50"
+                  onClick={() => window.open(lastWaLink, "_blank")}
+                >
+                  <Share2 className="h-4 w-4" /> WhatsApp ରେ ସେୟାର୍
+                </Button>
+              )}
+              <Button onClick={handleSend} disabled={sending} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Send className="h-4 w-4" /> {sending ? "ପଠାଯାଉଛି..." : "ପ୍ରସାରଣ କରନ୍ତୁ (Broadcast)"}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

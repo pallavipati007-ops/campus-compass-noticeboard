@@ -372,32 +372,7 @@ function Home() {
             </div>
           </a>
         </section> )}
-              {yt && (
-          <section className="mt-12 overflow-hidden rounded-3xl bg-card p-6 shadow-card">
-            <a
-              href={yt}
-              target="_blank"
-              rel="noreferrer"
-              className="flex flex-col items-center gap-6 overflow-hidden rounded-3xl bg-card p-6 shadow-card transition hover:-translate-y-1 md:flex-row"
-            >
-              {img("youtube_image", "") ? (
-                <img src={img("youtube_image", "")} alt="" className="aspect-video w-full rounded-2xl object-cover md:w-80" />
-              ) : (
-                <span className="flex h-24 w-24 items-center justify-center rounded-3xl bg-destructive text-destructive-foreground">
-                  <Youtube className="h-12 w-12" />
-                </span>
-              )}
-              <div>
-                <h2 className="font-display text-2xl font-bold">{c("youtube_title")}</h2>
-                <p className="mt-2 text-muted-foreground">{c("youtube_sub")}</p>
-                <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground">
-                  <Youtube className="h-4 w-4" /> {t("subscribe")}
-                </span>
-              </div>
-            </a>
-          </section>
-        )}
-
+            
         {/* SSVM Sankhula Official Google Map Location */}
         <section className="mt-12 overflow-hidden rounded-3xl border bg-card p-6 shadow-card">
           <div className="mb-4 flex items-center justify-between">

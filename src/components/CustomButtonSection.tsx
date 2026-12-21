@@ -12,10 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { playNotificationChime } from "@/lib/sound";
 import { printAdmitCard } from "@/components/admin/admit-print";
-import { 
-  Calendar, MapPin, Printer, CheckCircle2, Loader2, Sparkles, 
-  ArrowRight, ShieldCheck, QrCode, FileText, CheckSquare 
-} from "lucide-react";
+import { Calendar, MapPin, Printer, CheckCircle2, Loader2, Sparkles, ArrowRight, QrCode } from "lucide-react";
 
 export function CustomButtonSection({ placement = "home" }: { placement?: "home" | "portal" }) {
   const { me } = useSession();
@@ -43,7 +40,7 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     staleTime: 1000 * 60 * 2,
   });
 
-    const activeButtons = (buttons ?? []).filter((b: CustomButton) => {
+  const activeButtons = (buttons ?? []).filter((b: CustomButton) => {
     if (placement === "home") {
       return b.audience === "both" || b.audience === "external" || b.audience === "home";
     }
@@ -52,7 +49,6 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     }
     return true;
   });
-  
 
   if (isLoading || activeButtons.length === 0) return null;
 
@@ -83,7 +79,6 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     setScreenshotNote("");
     setAgreedTerms(false);
   };
-
 
   const handleInputChange = (key: string, val: string) => {
     setFormValues((prev) => ({ ...prev, [key]: val }));
@@ -190,209 +185,6 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
           </div>
         ))}
       </div>
-      {/* Registration & Admit Card Dialog */}
+
       <Dialog open={!!selectedButton} onOpenChange={(open) => !open && setSelectedButton(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold">{selectedButton?.title}</DialogTitle>
-            <DialogDescription>
-              {selectedButton?.venue && `ସ୍ଥାନ: ${selectedButton.venue} | `}
-              {selectedButton?.fee_amount ? `ଫିସ୍: ₹${selectedButton.fee_amount}` : "ନିଶୁଳ୍କ (Free)"}
-            </DialogDescription>
-          </DialogHeader>
-
-          {successData ? (
-            <div className="space-y-4 py-3 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                <CheckCircle2 className="h-8 w-8" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-emerald-700">ଆବେଦନ ସଫଳତାର ସହ ଦାଖଲ ହୋଇଛି!</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  ଆପଣଙ୍କ Roll No: <strong className="text-foreground">{successData.rollNumber}</strong>
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  ଆଡମିନ୍ ଯାଞ୍ଚ କରି ଅନୁମୋଦନ କଲାପରେ ଆପଣଙ୍କ Gmail କୁ ନୋଟିଫିକେସନ୍ ଯିବ।
-                </p>
-              </div>
-
-              <div className="rounded-lg border bg-muted/40 p-4 text-left text-sm space-y-1">
-                <p><strong>ନାମ:</strong> {successData.applicantName}</p>
-                <p><strong>କାର୍ଯ୍ୟକ୍ରମ:</strong> {successData.title}</p>
-                {successData.venue && <p><strong>ପରୀକ୍ଷା କେନ୍ଦ୍ର:</strong> {successData.venue}</p>}
-                {successData.eventDate && <p><strong>ତାରିଖ:</strong> {successData.eventDate}</p>}
-              </div>
-
-              <div className="flex gap-2 justify-center pt-2">
-                <Button
-                  onClick={() =>
-                    printAdmitCard({
-                      title: successData.title,
-                      applicantName: successData.applicantName,
-                      rollNumber: successData.rollNumber,
-                      className: formValues["class_name"] || formValues["class"] || "All",
-                      venue: successData.venue || "ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର, ଶଙ୍ଖୁଳା",
-                      eventDate: successData.eventDate || "2026",
-                      instructions: [
-                        "ପରୀକ୍ଷା ଆରମ୍ଭ ହେବାର ୩୦ ମିନିଟ୍ ପୂର୍ବରୁ ପରୀକ୍ଷା କେନ୍ଦ୍ରରେ ପହଞ୍ଚିବା ବାଧ୍ୟତାମୂଳକ।",
-                        "ଏହି ପ୍ରବେଶ ପତ୍ର (Admit Card) ସାଙ୍ଗରେ ଆଣିବା ଆବଶ୍ୟକ।",
-                        "ମୋବାଇଲ୍ ବା ଇଲେକ୍ଟ୍ରୋନିକ୍ ସାମଗ୍ରୀ ସମ୍ପୂର୍ଣ୍ଣ ନିଷେଧ।"
-                      ],
-                    })
-                  }
-                  className="gap-2"
-                >
-                  <Printer className="h-4 w-4" /> ପ୍ରବେଶ ପତ୍ର (Admit Card) ପ୍ରିଣ୍ଟ୍ କରନ୍ତୁ
-                </Button>
-                <Button variant="outline" onClick={() => setSelectedButton(null)}>
-                  ବନ୍ଦ କରନ୍ତୁ
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-              {errorMsg && (
-                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive font-semibold">
-                  {errorMsg}
-                </div>
-              )}
-
-              {/* Dynamic Fields */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                {selectedButton?.fields.map((f) => (
-                  <div key={f.key} className={f.type === "textarea" ? "sm:col-span-2" : ""}>
-                    <Label className="text-xs font-semibold">
-                      {f.label} {f.required && <span className="text-destructive">*</span>}
-                    </Label>
-                    {f.type === "class" ? (
-                      <Select
-                        value={formValues[f.key] ?? ""}
-                        onValueChange={(val) => handleInputChange(f.key, val)}
-                        required={f.required}
-                      >
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="ଶ୍ରେଣୀ ବାଛନ୍ତୁ" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {SCHOOL_CLASSES.map((c) => (
-                            <SelectItem key={c} value={c}>{c}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : f.type === "textarea" ? (
-                      <Textarea
-                        value={formValues[f.key] ?? ""}
-                        onChange={(e) => handleInputChange(f.key, e.target.value)}
-                        required={f.required}
-                        className="mt-1"
-                        rows={2}
-                      />
-                    ) : (
-                      <Input
-                        type={f.type}
-                        value={formValues[f.key] ?? ""}
-                        onChange={(e) => handleInputChange(f.key, e.target.value)}
-                        required={f.required}
-                        className="mt-1"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Payment Section if fee > 0 */}
-              {selectedButton && selectedButton.fee_amount > 0 && (
-                <div className="rounded-xl border bg-amber-500/5 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm">ପେମେଣ୍ଟ ମାଧ୍ୟମ (Fee: ₹{selectedButton.fee_amount})</span>
-                    <span className="text-xs font-semibold text-primary">Pramod Kumar Pati</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant={paymentMode === "phonepe" ? "default" : "outline"}
-                      onClick={() => setPaymentMode("phonepe")}
-                      className="gap-2 text-xs"
-                    >
-                      <QrCode className="h-4 w-4" /> PhonePe / GPay
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={paymentMode === "offline" ? "default" : "outline"}
-                      onClick={() => setPaymentMode("offline")}
-                      className="gap-2 text-xs"
-                    >
-                      ଅଫଲାଇନ୍ (Cash)
-                    </Button>
-                  </div>
-
-                  {paymentMode === "phonepe" ? (
-                    <div className="rounded-lg border bg-card p-3 text-xs space-y-2">
-                      <p className="font-semibold text-foreground">
-                        PhonePe / Google Pay Number: <strong className="text-primary">+91 94370 00000</strong>
-                      </p>
-                      <p className="text-muted-foreground">
-                        UPI ID: <strong className="text-foreground">pramodkumarpati594@okaxis</strong>
-                      </p>
-                      <div>
-                        <Label className="text-xs">Transaction / UTR Number *</Label>
-                        <Input
-                          placeholder="୧୨ ଡିଜିଟ୍ UTR / Ref No."
-                          value={utrNumber}
-                          onChange={(e) => setUtrNumber(e.target.value)}
-                          required
-                          className="mt-1 h-8"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Payment Screenshot ବିବରଣୀ / File Link</Label>
-                        <Input
-                          placeholder="Screenshot ନୋଟ୍ କିମ୍ବା ଡ୍ରାଇଭ୍ ଲିଙ୍କ୍"
-                          value={screenshotNote}
-                          onChange={(e) => setScreenshotNote(e.target.value)}
-                          className="mt-1 h-8"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground bg-muted/40 p-2.5 rounded-md">
-                      * ଅଫଲାଇନ୍ ମାଧ୍ୟମରେ ସ୍କୁଲ୍ ଅଫିସ୍‌ରେ ଶ୍ରୀ ପ୍ରମୋଦ କୁମାର ପତିଙ୍କୁ ଫିସ୍ ଦେବା ପରେ ଆଡମିନ୍ ଆପଣଙ୍କୁ Approve କରିବେ।
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Terms and Conditions */}
-              <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-2">
-                <p className="font-bold text-foreground">ନିୟମାବଳୀ (Terms & Guidelines):</p>
-                <p className="text-muted-foreground whitespace-pre-line leading-relaxed">
-                  {selectedButton?.terms || "ମୁଁ ଏହି କାର୍ଯ୍ୟକ୍ରମର ସମସ୍ତ ନିୟମାବଳୀ ମାନିବାକୁ ପ୍ରସ୍ତୁତ ଅଛି ଏବଂ ସମସ୍ତ ପ୍ରଦତ୍ତ ତଥ୍ୟ ସଠିକ୍ ଅଟେ।"}
-                </p>
-                <label className="flex items-center gap-2 pt-1 font-semibold text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={agreedTerms}
-                    onChange={(e) => setAgreedTerms(e.target.checked)}
-                    className="h-4 w-4 rounded border-primary text-primary focus:ring-primary"
-                  />
-                  <span>ମୁଁ ସମସ୍ତ ନିୟମାବଳୀ ପଢ଼ିଲି ଏବଂ ସମ୍ମତି ଜଣାଉଛି (I Agree)</span>
-                </label>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setSelectedButton(null)} className="w-1/2">
-                  ବାତିଲ୍
-                </Button>
-                <Button type="submit" disabled={submitting || !agreedTerms} className="w-1/2 gap-2">
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  ଦାଖଲ କରନ୍ତୁ
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}

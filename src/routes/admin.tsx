@@ -8,8 +8,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   LayoutDashboard, Smartphone, Users, GraduationCap, ClipboardList, IndianRupee, Palette, Bell, Bus,
-  Image as ImageIcon, LayoutGrid, KeyRound, Lock, LogOut, Check, X, Plus, Trash2, Save, Search, Pencil, Sparkles, MessageSquare,
+  Image as ImageIcon, LayoutGrid, KeyRound, Lock, LogOut, Check, X, Plus, Trash2, Save, Search, Pencil, Sparkles, MessageSquare, Trophy, BookOpen
 } from "lucide-react";
+
 
 import { CustomButtonManager } from "@/components/admin/CustomButtonManager";
 import { BookOpen } from "lucide-react";

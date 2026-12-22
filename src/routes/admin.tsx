@@ -207,7 +207,7 @@ function AdminPage() {
             ]}
           />
         )}
-        {tab === "repository" && (
+                {tab === "repository" && (
           <TableEditor
             t={t}
             table="repository"
@@ -216,10 +216,11 @@ function AdminPage() {
               { k: "title", l: "ଶୀର୍ଷକ (Title)" },
               { k: "class_name", l: "ଶ୍ରେଣୀ (Class)", type: "select", options: ["ସମସ୍ତ", ...SCHOOL_CLASSES] },
               { k: "subject", l: "ବିଷୟ (Subject)" },
-              { k: "file_url", l: "ଫାଇଲ୍ / PDF URL" },
+              { k: "file_url", l: "PDF / ପ୍ରଶ୍ନପତ୍ର ଫାଇଲ୍", type: "file" },
             ]}
           />
         )}
+
         {tab === "keys" && <Keys t={t} />}
         {tab === "password" && <Password t={t} />}
       </section>

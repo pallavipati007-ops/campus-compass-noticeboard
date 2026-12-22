@@ -17,7 +17,6 @@ export const Route = createFileRoute("/repository")({
     meta: [
       { title: "ଇ-ରିପୋଜିଟୋରୀ (Study Repository) — SSVM Sankhula" },
       { name: "description", content: "ଅରୁଣ ରୁ ଦଶମ ଶ୍ରେଣୀ ପର୍ଯ୍ୟନ୍ତ ସିଲାବସ୍, ପରୀକ୍ଷା ପ୍ରଶ୍ନପତ୍ର, ପ୍ରାର୍ଥନା ପୁସ୍ତିକା ଏବଂ ବାର୍ଷିକ ଶିକ୍ଷା କ୍ୟାଲେଣ୍ଡର।" },
-      { name: "keywords", content: "SSVM Sankhula syllabus, SSVM Sankhula question bank, Saraswati Shishu Mandir study material, SSVM prayer book, Bhadrak" },
       { property: "og:title", content: "Study Repository — SSVM Sankhula" },
       { property: "og:description", content: "Download syllabus, question papers, holiday lists, and prayer guides for Saraswati Shishu Vidya Mandir, Sankhula." },
       { property: "og:type", content: "website" },
@@ -145,8 +144,8 @@ function RepositoryPage() {
                 </div>
                 {file.file_url ? (
                   <a href={file.file_url} target="_blank" rel="noreferrer" download>
-                    <Button size="sm" variant="outline" className="gap-1.5 text-blue-700">
-                      <Download className="h-4 w-4" /> <span>ଡାଉନଲୋଡ୍</span>
+                    <Button size="sm" variant="outline" className="gap-1.5 text-blue-700 font-bold">
+                      <Download className="h-4 w-4" /> <span>PDF ଡାଉନଲୋଡ୍</span>
                     </Button>
                   </a>
                 ) : (

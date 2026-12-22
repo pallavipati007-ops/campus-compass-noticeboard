@@ -226,3 +226,230 @@ function AdminPage() {
     </div>
   );
 }
+function Card({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="rounded-2xl border bg-card p-4 shadow-sm md:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-xl font-bold text-foreground">{title}</h2>
+        {right}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Dashboard({ t }: { t: string }) {
+  const q = useQuery({ queryKey: ["adm-dash"], queryFn: () => adminDashboard({ data: { token: t } }) });
+  const d = q.data;
+  const items = d
+    ? [
+        ["ଛାତ୍ରଛାତ୍ରୀ", d.students], ["ଆଚାର୍ଯ୍ୟ", d.teachers], ["ଅପେକ୍ଷାରତ ଫି", d.pending],
+        ["ଅଭିଯୋଗ", d.complaints], ["ପରୀକ୍ଷା", d.exams], ["ପରୀକ୍ଷା ଦେଇଛନ୍ତି", d.attempts], ["ସଂଗ୍ରହ ₹", d.collected],
+      ]
+    : [];
+  return (
+    <Card title="ଡ୍ୟାସବୋର୍ଡ">
+      {q.isError && <p className="text-destructive">{errMsg(q.error)}</p>}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {items.map(([l, v]) => (
+          <div key={String(l)} className="rounded-xl bg-gradient-to-br from-primary/10 to-accent/10 p-4">
+            <div className="text-2xl font-bold text-primary">{String(v)}</div>
+            <div className="text-sm text-muted-foreground">{l}</div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function DeviceSessions({ t }: { t: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["adm-sessions"], queryFn: () => adminSessions({ data: { token: t } }) });
+  const reset = async (scope: "all" | "student" | "teacher" | "one", subjectId?: string) => {
+    if (!confirm("Are you sure? This logs them out.")) return;
+    try {
+      await adminResetSessions({ data: { token: t, scope, subjectId } });
+      qc.invalidateQueries({ queryKey: ["adm-sessions"] });
+      toast.success("Device reset");
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <Card
+      title="ଲଗଇନ୍ ହୋଇଥିବା ଡିଭାଇସ୍"
+      right={
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => reset("student")}>Reset all students</Button>
+          <Button size="sm" variant="outline" onClick={() => reset("teacher")}>Reset all teachers</Button>
+          <Button size="sm" variant="destructive" onClick={() => reset("all")}>Reset all</Button>
+        </div>
+      }
+    >
+      <p className="mb-4 text-xs text-muted-foreground">
+        ଏଠାରୁ ଆପଣ ଯେକୌଣସି ଛାତ୍ରଛାତ୍ରୀ, ଆଚାର୍ଯ୍ୟ କିମ୍ବା ଡ୍ରାଇଭର୍‌ଙ୍କ ଡିଭାଇସ୍ ଲଗଆଉଟ୍ / ରିସେଟ୍ କରିପାରିବେ।
+      </p>
+      <div className="space-y-2">
+        {q.data?.map((s) => (
+          <div key={s.id} className="flex items-center justify-between rounded-xl border p-3">
+            <div>
+              <div className="font-semibold">{s.name} <span className="text-xs uppercase text-muted-foreground">({s.role})</span></div>
+              <div className="text-xs text-muted-foreground">Last seen: {new Date(s.lastSeen).toLocaleString()}</div>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => reset("one", s.subjectId)}>Reset device</Button>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+type Field = {
+  k: string;
+  l: string;
+  type?: "text" | "textarea" | "image" | "bool" | "number" | "date" | "password" | "select";
+  optional?: boolean;
+  options?: readonly string[] | string[];
+};
+
+async function uploadPick(t: string, folder: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return resolve(null);
+      try {
+        const { base64, mime } = await compressImage(f);
+        const r = await adminUploadImage({ data: { token: t, base64, mime, folder } });
+        toast.success("Photo uploaded");
+        resolve(r.path);
+      } catch (e) { toast.error(errMsg(e)); resolve(null); }
+    };
+    inp.click();
+  });
+}
+
+function RowForm({ t, table, fields, row, onDone }: { t: string; table: AdminTable; fields: Field[]; row: Row; onDone: () => void }) {
+  const [v, setV] = useState<Row>(row);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const out: Row = { ...v };
+      for (const f of fields) if (f.type === "number") out[f.k] = f.optional && out[f.k] === "" ? null : Number(out[f.k] || 0);
+      await adminSave({ data: { token: t, table, row: out } });
+      toast.success("Saved");
+      onDone();
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="grid gap-3 rounded-xl border-2 border-primary/30 bg-muted/30 p-4 md:grid-cols-2">
+      {fields.map((f) => (
+        <label key={f.k} className={`text-sm ${f.type === "textarea" ? "md:col-span-2" : ""}`}>
+          <span className="mb-1 block font-medium">{f.l}</span>
+          {f.type === "textarea" ? (
+            <Textarea value={v[f.k] ?? ""} onChange={(e) => setV({ ...v, [f.k]: e.target.value })} />
+          ) : f.type === "bool" ? (
+            <input type="checkbox" className="h-5 w-5" checked={!!v[f.k]} onChange={(e) => setV({ ...v, [f.k]: e.target.checked })} />
+          ) : f.type === "select" ? (
+            <select
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              value={v[f.k] ?? ""}
+              onChange={(e) => setV({ ...v, [f.k]: e.target.value })}
+            >
+              <option value="">-- ବାଛନ୍ତୁ (Select) --</option>
+              {(f.options ?? SCHOOL_CLASSES).map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          ) : f.type === "image" ? (
+            <div className="flex items-center gap-3">
+              {(v[f.k + "_preview"] || v[f.k + "_signed"]) && <img src={v[f.k + "_preview"] || v[f.k + "_signed"]} alt="" className="h-14 w-14 rounded object-cover" />}
+              <Button type="button" size="sm" variant="outline" onClick={async () => {
+                const p = await uploadPick(t, table);
+                if (p) setV({ ...v, [f.k]: p, [f.k + "_preview"]: undefined, [f.k + "_signed"]: undefined });
+              }}>{v[f.k] ? "Change photo" : "Upload photo"}</Button>
+            </div>
+          ) : (
+            <Input
+              type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"}
+              value={v[f.k] ?? ""}
+              onChange={(e) => setV({ ...v, [f.k]: e.target.value })}
+            />
+          )}
+        </label>
+      ))}
+      <div className="flex gap-2 md:col-span-2">
+        <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> Save</Button>
+        <Button variant="outline" onClick={onDone}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+function cleanRow(r: Row) {
+  const o: Row = {};
+  for (const [k, val] of Object.entries(r)) if (!k.endsWith("_preview")) o[k] = val;
+  return o;
+}
+
+function TableEditor({ t, table, title, fields, eq, defaults, filter }: {
+  t: string; table: AdminTable; title: string; fields: Field[]; eq?: Record<string, string>; defaults?: Row; filter?: (r: Row) => boolean;
+}) {
+  const qc = useQueryClient();
+  const key = ["adm", table, eq];
+  const q = useQuery({ queryKey: key, queryFn: () => adminList({ data: eq ? { token: t, table, eq } : { token: t, table } }) });
+  const [edit, setEdit] = useState<Row | null>(null);
+  const done = () => { setEdit(null); qc.invalidateQueries({ queryKey: ["adm", table] }); qc.invalidateQueries({ queryKey: ["site"] }); qc.invalidateQueries({ queryKey: ["home"] }); };
+  const del = async (r: Row) => {
+    if (!confirm("Delete?")) return;
+    try { await adminDelete({ data: { token: t, table, id: r["id"] } }); done(); } catch (e) { toast.error(errMsg(e)); }
+  };
+  const rows = (q.data ?? []).filter(filter ?? (() => true));
+  const imgField = fields.find((f) => f.type === "image");
+  return (
+    <Card title={`${title} (${rows.length})`} right={<Button size="sm" onClick={() => setEdit({ ...defaults })}><Plus className="h-4 w-4" /> Add</Button>}>
+      {edit && !edit["id"] && <div className="mb-4"><RowForm t={t} table={table} fields={fields} row={edit} onDone={done} /></div>}
+      {q.isError && <p className="text-destructive">{errMsg(q.error)}</p>}
+      <div className="space-y-2">
+        {rows.map((r) =>
+          edit && edit["id"] === r["id"] ? (
+            <RowForm key={r["id"]} t={t} table={table} fields={fields} row={cleanRow(edit)} onDone={done} />
+          ) : (
+            <div key={r["id"]} className="flex items-center gap-3 rounded-xl border p-3">
+              {imgField && r[imgField.k + "_signed"] && <img src={r[imgField.k + "_signed"]} alt="" className="h-12 w-12 rounded object-cover" />}
+              <div className="min-w-0 flex-1 text-sm">
+                <div className="truncate font-semibold">{String(r[fields[0]!.type === "image" ? fields[1]!.k : fields[0]!.k] ?? "")}</div>
+                <div className="truncate text-muted-foreground">
+                  {fields.slice(1, 5).filter((f) => !f.type || f.type === "text" || f.type === "date" || f.type === "number").map((f) => r[f.k]).filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              <Button size="icon" variant="ghost" onClick={() => setEdit(r)}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => del(r)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          ),
+        )}
+      </div>
+    </Card>
+  );
+}
+
+const STUDENT_FIELDS: Field[] = [
+  { k: "name", l: "Name (ଛାତ୍ରଛାତ୍ରୀଙ୍କ ନାମ)" },
+  { k: "class_name", l: "Class (ଶ୍ରେଣୀ)", type: "select", options: SCHOOL_CLASSES },
+  { k: "roll_no", l: "Roll no (ରୋଲ୍ ନମ୍ବର)" },
+  { k: "phone", l: "Phone (ଫୋନ୍ ନମ୍ବର)" },
+  { k: "father_name", l: "Father name (ବାପାଙ୍କ ନାମ)" },
+  { k: "mother_name", l: "Mother name (ମା'ଙ୍କ ନାମ)" },
+  { k: "dob", l: "Date of birth (ଜନ୍ମ ତାରିଖ)", type: "date" },
+  { k: "blood_group", l: "Blood group" },
+  { k: "photo_url", l: "Photo", type: "image" },
+  { k: "school_fee", l: "Individual school fee (blank = class fee)", type: "number", optional: true },
+  { k: "vehicle_fee", l: "Individual vehicle fee (blank = class fee)", type: "number", optional: true },
+  { k: "tuition_fee", l: "Individual tuition fee (blank = class fee)", type: "number", optional: true },
+  { k: "monthly_increment", l: "Monthly increment for this student", type: "number" },
+  { k: "takes_tuition", l: "Takes tuition", type: "bool" },
+  { k: "uses_vehicle", l: "Uses vehicle", type: "bool" },
+];

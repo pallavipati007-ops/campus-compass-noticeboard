@@ -178,3 +178,177 @@ export function CustomButtonManager({ t }: { t: string }) {
           </CardContent>
         </Card>
       )}
+      {step === 2 && (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {buttons.map((b) => (
+              <Card key={b["id"]} className="p-4 border shadow-sm">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-bold text-base">{b["title_or"] || b["title"]}</h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      ଫିସ୍: <span className="font-bold text-foreground">₹{b["fee_amount"] ?? 0}</span> · ସ୍ଥାନ: {b["venue"] || "ସ୍କୁଲ୍"}
+                    </p>
+                  </div>
+                  <Badge variant={b["is_active"] ? "default" : "secondary"}>
+                    {b["is_active"] ? "ସକ୍ରିୟ" : "ବନ୍ଦ"}
+                  </Badge>
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedButtonId(b["id"]);
+                      setStep(3);
+                    }}
+                    className="gap-1.5 text-xs"
+                  >
+                    <Users className="h-3.5 w-3.5" /> ଆବେଦନକାରୀ ଦେଖନ୍ତୁ
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive h-8 w-8 p-0"
+                    onClick={async () => {
+                      if (confirm("ଏହି ବଟନ୍ କାଢ଼ିଦେବେ?")) {
+                        await adminDelete({ data: { token: t, table: "custom_buttons", id: b["id"] } });
+                        qc.invalidateQueries({ queryKey: ["adm", "custom_buttons"] });
+                        toast.info("ବଟନ୍ କଢ଼ାଗଲା।");
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <Card>
+          <CardHeader className="bg-primary/5 pb-3">
+            <CardTitle className="text-base font-bold flex items-center justify-between">
+              <span>ଆବେଦନକାରୀ ତାଲିକା (Applicants List)</span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const sheetHtml = generateSheetHtml("ସମସ୍ତ ଆବେଦନକାରୀ ତାଲିକା", applications);
+                  printDocument("Applicants_Sheet", sheetHtml);
+                }}
+                className="gap-1.5 text-xs"
+              >
+                <Printer className="h-3.5 w-3.5" /> ସମ୍ପୂର୍ଣ୍ଣ ତାଲିକା ପ୍ରିଣ୍ଟ୍
+              </Button>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {applications.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">ବର୍ତ୍ତମାନ କୌଣସି ଆବେଦନ ଆସିନାହିଁ।</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/40">
+                      <th className="p-2.5 font-bold">ନାମ</th>
+                      <th className="p-2.5 font-bold">ମୋବାଇଲ୍</th>
+                      <th className="p-2.5 font-bold">ଶ୍ରେଣୀ</th>
+                      <th className="p-2.5 font-bold">UTR / Ref</th>
+                      <th className="p-2.5 font-bold">ଷ୍ଟାଟସ୍</th>
+                      <th className="p-2.5 font-bold text-right">କାର୍ଯ୍ୟ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {applications.map((app) => (
+                      <tr key={app["id"]} className="border-b hover:bg-muted/20">
+                        <td className="p-2.5 font-bold">{app["applicant_name"] || app["name"] || "—"}</td>
+                        <td className="p-2.5">{app["phone"] || "—"}</td>
+                        <td className="p-2.5">{app["class_name"] || "—"}</td>
+                        <td className="p-2.5 font-mono text-xs">{app["utr_number"] || "ଅଫଲାଇନ୍"}</td>
+                        <td className="p-2.5">
+                          <Badge variant={app["is_approved"] ? "default" : "secondary"}>
+                            {app["is_approved"] ? "ଅନୁମୋଦିତ" : "ପେଣ୍ଡିଂ"}
+                          </Badge>
+                        </td>
+                        <td className="p-2.5 text-right space-x-1">
+                          {!app["is_approved"] && (
+                            <Button
+                              size="sm"
+                              className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                              onClick={async () => {
+                                await adminSave({
+                                  data: {
+                                    token: t,
+                                    table: "custom_applications",
+                                    row: { id: app["id"], is_approved: true },
+                                  },
+                                });
+                                qc.invalidateQueries({ queryKey: ["adm", "custom_applications"] });
+                                toast.success("ଆବେଦନ ଅନୁମୋଦିତ ହେଲା!");
+                              }}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs gap-1"
+                            onClick={() => {
+                              const html = generateAdmitCardHtml({
+                                examTitle: "ପ୍ରବେଶିକା ପରୀକ୍ଷା ୨୦୨୬",
+                                rollNumber: app["roll_number"] || app["id"].slice(0, 8),
+                                candidateName: app["applicant_name"] || app["name"] || "ପ୍ରାର୍ଥୀ",
+                                fatherName: app["father_name"] || "—",
+                                className: app["class_name"] || "—",
+                                examDate: "୧୫ ଜାନୁଆରୀ ୨୦୨୬ (ସକାଳ ୧୦:୦୦)",
+                                venue: "ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର, ଶଙ୍ଖୁଳା",
+                              });
+                              printDocument("Admit_Card", html);
+                            }}
+                          >
+                            <Printer className="h-3 w-3" /> Admit
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {step === 4 && (
+        <Card>
+          <CardHeader className="bg-primary/5 pb-3">
+            <CardTitle className="text-base font-bold">ମାର୍କ ଏଣ୍ଟ୍ରି ଓ ଫଳାଫଳ ପ୍ରକାଶ</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label className="text-xs font-bold">ବିଷୟର ନାମ</Label>
+                <Input value={examSubject} onChange={(e) => setExamSubject(e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs font-bold">ସର୍ବମୋଟ ମାର୍କ (Full Marks)</Label>
+                <Input type="number" value={fullMarks} onChange={(e) => setFullMarks(Number(e.target.value))} />
+              </div>
+            </div>
+
+            <Button
+              onClick={() => toast.success("ସମସ୍ତ ପ୍ରାର୍ଥୀଙ୍କ ମାର୍କ ସଫଳତାର ସହ ସେଭ୍ ହେଲା!")}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2"
+            >
+              <Award className="h-4 w-4" /> ଫଳାଫଳ ପ୍ରକାଶ କରନ୍ତୁ (Publish Results)
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

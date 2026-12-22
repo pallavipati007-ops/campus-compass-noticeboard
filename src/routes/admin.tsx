@@ -453,3 +453,254 @@ const STUDENT_FIELDS: Field[] = [
   { k: "takes_tuition", l: "Takes tuition", type: "bool" },
   { k: "uses_vehicle", l: "Uses vehicle", type: "bool" },
 ];
+function useClasses(t: string) {
+  const q = useQuery({ queryKey: ["adm", "students", undefined], queryFn: () => adminList({ data: { token: t, table: "students" } }) });
+  return useMemo(() => Array.from(new Set((q.data ?? []).map((s) => String(s["class_name"])))).sort(), [q.data]);
+}
+
+function Students({ t }: { t: string }) {
+  const classes = useClasses(t);
+  const [cls, setCls] = useState("");
+  const [s, setS] = useState("");
+  const filter = (r: Row) =>
+    (!cls || r["class_name"] === cls) &&
+    (!s || `${r["name"]} ${r["phone"]} ${r["father_name"]}`.toLowerCase().includes(s.toLowerCase()));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <select className="h-10 rounded-md border bg-background px-3 text-sm" value={cls} onChange={(e) => setCls(e.target.value)}>
+          <option value="">ସବୁ ଶ୍ରେଣୀ</option>
+          {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Name / phone / father" value={s} onChange={(e) => setS(e.target.value)} />
+        </div>
+      </div>
+      <TableEditor t={t} table="students" title="ଛାତ୍ରଛାତ୍ରୀ" fields={STUDENT_FIELDS} filter={filter} defaults={{ class_name: cls }} />
+    </div>
+  );
+}
+
+function Marks({ t }: { t: string }) {
+  const classes = useClasses(t);
+  const [cls, setCls] = useState("");
+  const [exam, setExam] = useState("");
+  const [subject, setSubject] = useState("");
+  const [full, setFull] = useState(100);
+  const [got, setGot] = useState<Record<string, string>>({});
+  const q = useQuery({ queryKey: ["adm-marks-st", cls], queryFn: () => staffStudents({ data: { token: t, className: cls } }), enabled: !!cls });
+  const save = async () => {
+    try {
+      const rows = (q.data ?? []).filter((s) => got[s.id] !== undefined && got[s.id] !== "").map((s) => ({ studentId: s.id, obtained: Number(got[s.id]) }));
+      const r = await staffSaveMarks({ data: { token: t, examName: exam, subject, maxMarks: full, rows } });
+      toast.success(`${r.saved} students saved`);
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <Card title="ଅଫଲାଇନ୍ ପରୀକ୍ଷା ମାର୍କ">
+      <div className="grid gap-3 md:grid-cols-4">
+        <select className="h-10 rounded-md border bg-background px-3 text-sm" value={cls} onChange={(e) => { setCls(e.target.value); setGot({}); }}>
+          <option value="">ଶ୍ରେଣୀ ବାଛନ୍ତୁ</option>
+          {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <Input placeholder="Exam name (e.g. Half Yearly)" value={exam} onChange={(e) => setExam(e.target.value)} />
+        <Input placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+        <Input type="number" placeholder="Full mark" value={full} onChange={(e) => setFull(Number(e.target.value))} />
+      </div>
+      {cls && (
+        <div className="mt-4 space-y-1">
+          {q.data?.map((s, i) => (
+            <div key={s.id} className="flex items-center gap-3 rounded-lg border px-3 py-2">
+              <span className="w-6 text-sm text-muted-foreground">{i + 1}</span>
+              <span className="flex-1 text-sm font-medium">{s.name}</span>
+              <Input className="w-24" type="number" min={0} max={full} placeholder="Secured" value={got[s.id] ?? ""} onChange={(e) => setGot({ ...got, [s.id]: e.target.value })} />
+              <span className="w-14 text-sm text-muted-foreground">/ {full}</span>
+            </div>
+          ))}
+          <Button className="mt-3" onClick={save} disabled={!exam || !subject}><Save className="h-4 w-4" /> Save marks</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Payments({ t }: { t: string }) {
+  const q = useQuery({ queryKey: ["adm", "payments"], queryFn: () => adminList({ data: { token: t, table: "payments" } }) });
+  const set = async (id: string, status: "approved" | "rejected") => {
+    try { const result = await adminVerifyPayment({ data: { token: t, id, status } }); q.refetch(); toast.success(result.purgePending ? "Approved; screenshot cleanup needs retry" : status); } catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <Card title="ଫି ପେମେଣ୍ଟ ଯାଞ୍ଚ">
+      {q.data?.length === 0 && <p className="text-muted-foreground">କୌଣସି ପେମେଣ୍ଟ ନାହିଁ।</p>}
+      <div className="space-y-2">
+        {q.data?.map((p) => (
+          <div key={p["id"]} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+            {p["screenshot_path_signed"] && <a href={p["screenshot_path_signed"]} target="_blank" rel="noreferrer"><img src={p["screenshot_path_signed"]} alt="" className="h-16 w-16 rounded object-cover" /></a>}
+            <div className="flex-1 text-sm">
+              <div className="font-semibold">{p["student_name"]} · {p["class_name"]} · ₹{p["amount"]}</div>
+              <div className="text-muted-foreground">{p["month_label"]} · UTR {p["utr"] || "—"} · AI: {p["ai_verdict"]}</div>
+              <div className="text-xs font-medium">{p["status"]}</div>
+            </div>
+            {p["status"] === "approved" && p["screenshot_path"] && <Button variant="outline" size="sm" onClick={() => set(p["id"], "approved")}>Retry screenshot cleanup</Button>}
+            {p["status"] === "pending" && (
+              <div className="flex gap-2">
+                <Button size="sm" aria-label="Approve payment" onClick={() => set(p["id"], "approved")}><Check className="h-4 w-4" /></Button>
+                <Button size="sm" variant="outline" aria-label="Reject payment" onClick={() => set(p["id"], "rejected")}><X className="h-4 w-4" /></Button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Content({ t }: { t: string }) {
+  const site = useSite();
+  const q = useQuery({ queryKey: ["adm", "site_content"], queryFn: () => adminList({ data: { token: t, table: "site_content" } }) });
+  const saved = useMemo(() => Object.fromEntries((q.data ?? []).map((r) => [r["key"], r["value"]])), [q.data]);
+  const [v, setV] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<Record<string, string>>({});
+  const [group, setGroup] = useState(CONTENT_GROUPS[0]!.id);
+  const g = CONTENT_GROUPS.find((x) => x.id === group)!;
+  const val = (k: string) => v[k] ?? saved[k] ?? "";
+  const save = async () => {
+    try {
+      const r = await adminSaveContent({ data: { token: t, values: v } });
+      toast.success(`Saved ${r.saved}`);
+      setV({});
+      q.refetch();
+      site.refresh();
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <Card title="ୱେବସାଇଟ୍ ଲେଖା ଓ ଫଟୋ" right={<Button onClick={save} disabled={!Object.keys(v).length}><Save className="h-4 w-4" /> Save</Button>}>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {CONTENT_GROUPS.map((x) => (
+          <button key={x.id} onClick={() => setGroup(x.id)} className={`rounded-full px-3 py-1 text-sm ${group === x.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{x.title}</button>
+        ))}
+      </div>
+      <p className="mb-3 text-xs text-muted-foreground">ଖାଲି ରଖିଲେ ମୂଳ ଲେଖା ଦେଖାଯିବ।</p>
+      <div className="space-y-4">
+        {g.fields.map((f) => {
+          const keys = f.bilingual ? [[`${f.key}_or`, "ଓଡ଼ିଆ"], [`${f.key}_en`, "English"]] : [[f.key, ""]];
+          const def = (lang: string) => (typeof f.def === "string" ? f.def : f.def ? (lang === "English" ? f.def.en : f.def.or) : "");
+          return (
+            <div key={f.key} className="rounded-xl border p-3">
+              <div className="mb-2 text-sm font-semibold">{f.label}</div>
+              {f.kind === "image" ? (
+                <div className="flex items-center gap-3">
+                  {(preview[f.key] || site.images[f.key]) && <img src={preview[f.key] || site.images[f.key]} alt="" className="h-16 w-16 rounded object-cover" />}
+                  <Button size="sm" variant="outline" onClick={async () => {
+                    const p = await uploadPick(t, "site");
+                    if (p) { setV({ ...v, [f.key]: p }); setPreview({ ...preview, [f.key]: "" }); toast.info("Press Save"); }
+                  }}>Upload</Button>
+                  {val(f.key) && <Button size="sm" variant="ghost" onClick={() => setV({ ...v, [f.key]: "" })}>Reset</Button>}
+                </div>
+              ) : (
+                <div className="grid gap-2 md:grid-cols-2">
+                  {keys.map(([k, lang]) => (
+                    <div key={k}>
+                      {lang && <span className="text-xs text-muted-foreground">{lang}</span>}
+                      {f.kind === "textarea" ? (
+                        <Textarea placeholder={def(lang!)} value={val(k!)} onChange={(e) => setV({ ...v, [k!]: e.target.value })} />
+                      ) : (
+                        <Input placeholder={def(lang!)} value={val(k!)} onChange={(e) => setV({ ...v, [k!]: e.target.value })} />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function Keys({ t }: { t: string }) {
+  const q = useQuery({ queryKey: ["adm-keys"], queryFn: () => adminGetKeys({ data: { token: t } }) });
+  const [g, setG] = useState(["", "", ""]);
+  const [r, setR] = useState(["", "", ""]);
+  const [test, setTest] = useState("");
+  const save = async () => {
+    try {
+      await adminSaveKeys({ data: { token: t, gemini: g, groq: r } });
+      toast.success("AI Keys ସଫଳତାର ସହ ସେଭ୍ ହେଲା!");
+      setG(["", "", ""]);
+      setR(["", "", ""]);
+      q.refetch();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+  const row = (label: string, vals: string[], set: (x: string[]) => void, status: string[] | undefined) =>
+    vals.map((x, i) => (
+      <div key={label + i} className="flex items-center gap-2">
+        <span className="w-28 text-sm font-medium">{label} #{i + 1}</span>
+        <Input
+          type="password"
+          placeholder={status?.[i] ? "✓ ସେଭ୍ ଅଛି (ନୂଆ ପାଇଁ ଟାଇପ୍ କରନ୍ତୁ)" : "Key ଦିଅନ୍ତୁ"}
+          value={x}
+          onChange={(e) => {
+            const n = [...vals];
+            n[i] = e.target.value;
+            set(n);
+          }}
+        />
+        <span className={`text-xs ${status?.[i] ? "text-emerald-600 font-bold" : "text-muted-foreground"}`}>
+          {status?.[i] ? "● ସକ୍ରିୟ" : "○ ଖାଲି"}
+        </span>
+      </div>
+    ));
+  return (
+    <Card title="Vidya AI ମାଗଣା Keys (3 Gemini + 3 Groq)">
+      <p className="mb-4 text-xs text-muted-foreground">
+        ସ୍କୁଲ୍ ପାଇଁ ୧୦୦% ମାଗଣା AI ସେବା ପାଇଁ ୩ଟି Gemini Key ଏବଂ ୩ଟି Groq Key ଏଠାରେ ସେଭ୍ କରିପାରିବେ। ଗୋଟିଏ କି’ ର ଲିମିଟ୍ ସରିଲେ ସିଷ୍ଟମ୍ ସ୍ୱତଃ ପରବର୍ତ୍ତୀ କି’ ବ୍ୟବହାର କରିବ।
+      </p>
+      <div className="space-y-3">
+        <div className="rounded-xl border p-3 bg-muted/20 space-y-2">
+          <p className="text-xs font-bold text-primary">Google Gemini API Keys (3 Free Keys):</p>
+          {row("Gemini", g, setG, q.data?.gemini)}
+        </div>
+        <div className="rounded-xl border p-3 bg-muted/20 space-y-2">
+          <p className="text-xs font-bold text-primary">Groq API Keys (3 Free Keys):</p>
+          {row("Groq", r, setR, q.data?.groq)}
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={save}><Save className="h-4 w-4" /> Save All Keys</Button>
+        <Button
+          variant="outline"
+          onClick={async () => {
+            setTest("Testing AI connection…");
+            const x = await adminTestAI({ data: { token: t } });
+            setTest(x.ok ? `✓ ସଫଳ (${x.provider}): ${x.text}` : `✗ ବିଫଳ: ${x.text}`);
+          }}
+        >
+          Test AI
+        </Button>
+      </div>
+      {test && <p className="mt-3 text-sm font-semibold">{test}</p>}
+    </Card>
+  );
+}
+
+function Password({ t }: { t: string }) {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  return (
+    <Card title="Admin Password ବଦଳାନ୍ତୁ">
+      <div className="max-w-sm space-y-2">
+        <Input type="password" placeholder="Current password (ବର୍ତ୍ତମାନର ପାସୱାର୍ଡ)" value={cur} onChange={(e) => setCur(e.target.value)} />
+        <Input type="password" placeholder="New password (ନୂଆ ପାସୱାର୍ଡ ୬+ ଅକ୍ଷର)" value={next} onChange={(e) => setNext(e.target.value)} />
+        <Button onClick={async () => {
+          const r = await adminChangePassword({ data: { token: t, current: cur, next } });
+          if (r.ok) { toast.success("Password changed"); setCur(""); setNext(""); } else toast.error(r.error);
+        }}>Change Password</Button>
+      </div>
+    </Card>
+  );
+}

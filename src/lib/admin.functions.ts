@@ -158,6 +158,17 @@ export const adminUploadImage = createServerFn({ method: "POST" })
     return { path, url: (signed?.["p_signed"] as string | null | undefined) ?? null };
   });
 
+export const adminUploadFile = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; base64: string; mime: string; folder?: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    const folder = (data.folder ?? "repository").replace(/[^a-z0-9_-]/gi, "") || "repository";
+    const path = await uploadBase64(`media/${folder}`, data.base64, data.mime);
+    const [signed] = await signRows([{ p: path }], ["p"]);
+    return { path, url: (signed?.["p_signed"] as string | null | undefined) ?? null };
+  });
+
+
 /** PDFs can be large, so the browser uploads them directly with a one-time signed URL. */
 export const adminCreatePdfUpload = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string }) => d)

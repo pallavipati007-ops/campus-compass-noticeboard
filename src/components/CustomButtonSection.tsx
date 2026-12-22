@@ -40,15 +40,20 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     staleTime: 1000 * 60 * 2,
   });
 
-  const activeButtons = (buttons ?? []).filter((b: CustomButton) => {
+    const activeButtons = (buttons ?? []).filter((b: CustomButton) => {
     if (placement === "home") {
       return b.audience === "both" || b.audience === "external" || b.audience === "home";
     }
     if (placement === "portal") {
+      // ଯଦି ବଟନ୍‌ରେ ନିର୍ଦ୍ଦିଷ୍ଟ ଶ୍ରେଣୀ ବଛାଯାଇଛି, ତେବେ କେବଳ ସେହି ଶ୍ରେଣୀର ପିଲା ଦେଖିବେ
+      if (me?.className && b.eligible_classes && b.eligible_classes.length > 0) {
+        if (!b.eligible_classes.includes(me.className)) return false;
+      }
       return b.audience === "both" || b.audience === "school" || b.audience === "internal" || b.audience === "portal";
     }
     return true;
   });
+
 
   if (isLoading || activeButtons.length === 0) return null;
 

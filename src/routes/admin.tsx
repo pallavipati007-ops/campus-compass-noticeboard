@@ -305,89 +305,118 @@ function DeviceSessions({ t }: { t: string }) {
 type Field = {
   k: string;
   l: string;
-  type?: "text" | "textarea" | "image" | "bool" | "number" | "date" | "password" | "select";
+  type?: "text" | "textarea" | "image" | "file" | "bool" | "number" | "date" | "password" | "select";
   optional?: boolean;
   options?: readonly string[] | string[];
 };
 
-async function uploadPick(t: string, folder: string): Promise<string | null> {
+async function uploadPick(t: string, folder: string, isPdf = false): Promise<string | null> {
   return new Promise((resolve) => {
     const inp = document.createElement("input");
     inp.type = "file";
-    inp.accept = "image/*";
+    inp.accept = isPdf ? "application/pdf,image/*" : "image/*";
     inp.onchange = async () => {
       const f = inp.files?.[0];
       if (!f) return resolve(null);
       try {
-        const { base64, mime } = await compressImage(f);
-        const r = await adminUploadImage({ data: { token: t, base64, mime, folder } });
-        toast.success("Photo uploaded");
-        resolve(r.path);
-      } catch (e) { toast.error(errMsg(e)); resolve(null); }
+        toast.info("ଫାଇଲ୍ ଅପଲୋଡ୍ ହେଉଛି, ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ...");
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const b64 = (reader.result as string) || "";
+          const mime = f.type || (f.name.endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+          const r = await adminUploadFile({ data: { token: t, base64: b64, mime, folder } });
+          toast.success("ଫାଇଲ୍ ସଫଳତାର ସହ ଅପଲୋଡ୍ ହେଲା!");
+          resolve(r.url || r.path);
+        };
+        reader.readAsDataURL(f);
+      } catch (e: any) {
+        toast.error(e?.message || "ଅପଲୋଡ୍ ବିଫଳ ହେଲା");
+        resolve(null);
+      }
     };
     inp.click();
   });
 }
 
 function RowForm({ t, table, fields, row, onDone }: { t: string; table: AdminTable; fields: Field[]; row: Row; onDone: () => void }) {
-  const [v, setV] = useState<Row>(row);
+  const [v, setV] = useState<Row>({ ...row });
   const [busy, setBusy] = useState(false);
+  const qc = useQueryClient();
+
   const save = async () => {
     setBusy(true);
     try {
-      const out: Row = { ...v };
-      for (const f of fields) if (f.type === "number") out[f.k] = f.optional && out[f.k] === "" ? null : Number(out[f.k] || 0);
-      await adminSave({ data: { token: t, table, row: out } });
-      toast.success("Saved");
+      await adminSave({ data: { token: t, table, row: v } });
+      toast.success("ସଫଳତାର ସହ ସେଭ୍ ହେଲା!");
+      void qc.invalidateQueries({ queryKey: ["adm", table] });
       onDone();
-    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
   };
+
   return (
-    <div className="grid gap-3 rounded-xl border-2 border-primary/30 bg-muted/30 p-4 md:grid-cols-2">
+    <div className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2 text-xs">
       {fields.map((f) => (
-        <label key={f.k} className={`text-sm ${f.type === "textarea" ? "md:col-span-2" : ""}`}>
-          <span className="mb-1 block font-medium">{f.l}</span>
-          {f.type === "textarea" ? (
-            <Textarea value={v[f.k] ?? ""} onChange={(e) => setV({ ...v, [f.k]: e.target.value })} />
-          ) : f.type === "bool" ? (
-            <input type="checkbox" className="h-5 w-5" checked={!!v[f.k]} onChange={(e) => setV({ ...v, [f.k]: e.target.checked })} />
+        <label key={f.k} className="block space-y-1">
+          <span className="font-semibold text-muted-foreground">{f.l}</span>
+          {f.type === "bool" ? (
+            <div className="pt-2">
+              <input type="checkbox" checked={!!v[f.k]} onChange={(e) => setV({ ...v, [f.k]: e.target.checked })} className="h-4 w-4 rounded" />
+            </div>
+          ) : f.type === "textarea" ? (
+            <Textarea rows={3} value={v[f.k] ?? ""} onChange={(e) => setV({ ...v, [f.k]: e.target.value })} className="text-xs" />
           ) : f.type === "select" ? (
             <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
               value={v[f.k] ?? ""}
               onChange={(e) => setV({ ...v, [f.k]: e.target.value })}
+              className="h-9 w-full rounded-md border bg-background px-3 text-xs"
             >
-              <option value="">-- ବାଛନ୍ତୁ (Select) --</option>
+              <option value="">-- ବାଛନ୍ତୁ --</option>
               {(f.options ?? SCHOOL_CLASSES).map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
+                <option key={opt} value={opt}>{opt}</option>
               ))}
             </select>
           ) : f.type === "image" ? (
             <div className="flex items-center gap-3">
-              {(v[f.k + "_preview"] || v[f.k + "_signed"]) && <img src={v[f.k + "_preview"] || v[f.k + "_signed"]} alt="" className="h-14 w-14 rounded object-cover" />}
+              {(v[f.k + "_preview"] || v[f.k + "_signed"] || v[f.k]) && (
+                <img src={v[f.k + "_preview"] || v[f.k + "_signed"] || v[f.k]} alt="" className="h-14 w-14 rounded object-cover border" />
+              )}
               <Button type="button" size="sm" variant="outline" onClick={async () => {
-                const p = await uploadPick(t, table);
-                if (p) setV({ ...v, [f.k]: p, [f.k + "_preview"]: undefined, [f.k + "_signed"]: undefined });
-              }}>{v[f.k] ? "Change photo" : "Upload photo"}</Button>
+                const p = await uploadPick(t, table, false);
+                if (p) setV({ ...v, [f.k]: p });
+              }}>{v[f.k] ? "ଫଟୋ ବଦଳାନ୍ତୁ" : "ଫଟୋ ଅପଲୋଡ୍ କରନ୍ତୁ"}</Button>
+            </div>
+          ) : f.type === "file" ? (
+            <div className="flex items-center gap-2">
+              <Input value={v[f.k] ?? ""} readOnly placeholder="କୌଣସି ଫାଇଲ୍ ନାହିଁ" className="text-xs bg-muted/20" />
+              <Button type="button" size="sm" variant="secondary" onClick={async () => {
+                const p = await uploadPick(t, "repository", true);
+                if (p) setV({ ...v, [f.k]: p });
+              }}>
+                ଫାଇଲ୍ / PDF ବାଛନ୍ତୁ
+              </Button>
             </div>
           ) : (
             <Input
               type={f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "password" ? "password" : "text"}
               value={v[f.k] ?? ""}
               onChange={(e) => setV({ ...v, [f.k]: e.target.value })}
+              className="text-xs"
             />
           )}
         </label>
       ))}
-      <div className="flex gap-2 md:col-span-2">
-        <Button onClick={save} disabled={busy}><Save className="h-4 w-4" /> Save</Button>
-        <Button variant="outline" onClick={onDone}>Cancel</Button>
+      <div className="flex gap-2 md:col-span-2 pt-2">
+        <Button onClick={save} disabled={busy} size="sm"><Save className="h-4 w-4" /> ସେଭ୍ କରନ୍ତୁ</Button>
+        <Button variant="outline" onClick={onDone} size="sm">ବାତିଲ୍</Button>
       </div>
     </div>
   );
 }
+
 
 function cleanRow(r: Row) {
   const o: Row = {};

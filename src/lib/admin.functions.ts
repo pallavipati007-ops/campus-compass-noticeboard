@@ -190,3 +190,165 @@ export const adminDashboard = createServerFn({ method: "POST" })
     const collected = ((approved ?? []) as { amount: number }[]).reduce((a, b) => a + Number(b.amount || 0), 0);
     return { students, teachers, pending, complaints, exams, attempts, collected };
   });
+export const adminChangePassword = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; current: string; next: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    if ((data.next ?? "").length < 6) return { ok: false, error: "New password must be at least 6 characters" };
+    const { data: st } = await db().from("app_settings").select("admin_password_hash").eq("id", 1).maybeSingle();
+    if (!(await checkPassword(data.current ?? "", st?.admin_password_hash ?? null)))
+      return { ok: false, error: "Current password is wrong" };
+    await db().from("app_settings").update({ admin_password_hash: await hashPassword(data.next) }).eq("id", 1);
+    return { ok: true, error: null };
+  });
+
+function mask(k: string | null | undefined) {
+  // Never send any part of a saved key back to the browser.
+  return k ? "saved" : "";
+}
+
+export const adminGetKeys = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    const { data: s } = await db().from("app_settings").select("*").eq("id", 1).maybeSingle();
+    const r = (s ?? {}) as Record<string, string | null>;
+    return {
+      gemini: [r["gemini_key_1"], r["gemini_key_2"], r["gemini_key_3"]].map(mask),
+      groq: [r["groq_key_1"], r["groq_key_2"], r["groq_key_3"]].map(mask),
+      done: Boolean((s as { ai_setup_done?: boolean } | null)?.ai_setup_done),
+    };
+  });
+
+/** Empty string keeps the saved key; "-" clears it. */
+export const adminSaveKeys = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; gemini: string[]; groq: string[] }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    const upd: Record<string, string | null | boolean> = { ai_setup_done: true, updated_at: new Date().toISOString() };
+    data.gemini.forEach((k, i) => {
+      const v = (k ?? "").trim();
+      if (v === "-") upd[`gemini_key_${i + 1}`] = null;
+      else if (v) upd[`gemini_key_${i + 1}`] = v;
+    });
+    data.groq.forEach((k, i) => {
+      const v = (k ?? "").trim();
+      if (v === "-") upd[`groq_key_${i + 1}`] = null;
+      else if (v) upd[`groq_key_${i + 1}`] = v;
+    });
+    await db().from("app_settings").update(upd).eq("id", 1);
+    return { ok: true };
+  });
+
+export const adminTestAI = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    try {
+      const r = await vidyaAI({ prompt: "Reply with exactly: Vidya AI ready" });
+      return { ok: true, provider: r.provider, text: r.text.slice(0, 120) };
+    } catch (e) {
+      return { ok: false, provider: "", text: (e as Error).message };
+    }
+  });
+
+export const adminSessions = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    const { data: rows, error } = await db().from("sessions").select("token,role,subject_id,created_at,last_seen").neq("role", "admin").eq("approved", true).order("last_seen", { ascending: false }).limit(2000);
+    if (error) throw new Error('Could not load device sessions');
+    const list = (rows ?? []) as { token: string; role: string; subject_id: string; created_at: string; last_seen: string }[];
+    const sIds = list.filter((r) => r.role === "student").map((r) => r.subject_id);
+    const tIds = list.filter((r) => r.role === "teacher").map((r) => r.subject_id);
+    const [st, te] = await Promise.all([
+      sIds.length ? db().from("students").select("id,name,class_name").in("id", sIds) : { data: [] },
+      tIds.length ? db().from("teachers").select("id,name").in("id", tIds) : { data: [] },
+    ]);
+    const names = new Map<string, string>();
+    for (const s of (st.data ?? []) as { id: string; name: string }[]) names.set(s.id, s.name);
+    for (const t of (te.data ?? []) as { id: string; name: string }[]) names.set(t.id, t.name);
+    return list.map((r) => ({
+      id: r.token.slice(0, 12),
+      role: r.role,
+      subjectId: r.subject_id,
+      name: names.get(r.subject_id) ?? "—",
+      lastSeen: r.last_seen,
+    }));
+  });
+
+export const adminResetSessions = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; scope: "all" | "student" | "teacher" | "one"; subjectId?: string }) => resetSessionsInput.parse(d))
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    let q = db().from("sessions").delete();
+    if (data.scope === "all") q = q.neq("role", "admin");
+    else if (data.scope === "one" && data.subjectId) q = q.eq("subject_id", data.subjectId);
+    else q = q.eq("role", data.scope);
+    const { error } = await q;
+    if (error) throw new Error('Device reset failed; please try again');
+    return { ok: true };
+  });
+
+export const adminVerifyPayment = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; id: string; status: "approved" | "rejected" | "pending"; note?: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    if (!['approved', 'rejected', 'pending'].includes(data.status)) throw new Error('Invalid payment status');
+    const { data: payment, error: readError } = await db().from('payments').select('id,status,screenshot_path,approved_at').eq('id', data.id).maybeSingle();
+    if (readError || !payment) throw new Error('Payment not found');
+    paymentTransition(payment.status, data.status);
+    const { data: updated, error } = await db().from('payments').update({
+      status: data.status, admin_note: (data.note ?? '').slice(0, 1000),
+      ...(data.status === 'approved' ? { approved_at: payment.approved_at || new Date().toISOString() } : {}),
+    }).eq('id', data.id).eq('status', payment.status).select('id').maybeSingle();
+    if (error || !updated) throw new Error('Payment changed during review; refresh and retry.');
+    if (data.status === 'approved' && payment.screenshot_path) {
+      const { error: purgeError } = await db().storage.from(BUCKET).remove([payment.screenshot_path]);
+      if (purgeError) return { ok: true, purgePending: true };
+      const { error: clearError } = await db().from('payments').update({ screenshot_path: null }).eq('id', data.id).eq('status', 'approved');
+      if (clearError) return { ok: true, purgePending: true };
+    }
+    return { ok: true, purgePending: false };
+  });
+
+async function namesFor(list: { role: string; subject_id: string | null }[]) {
+  const sIds = list.filter((r) => r.role === "student").map((r) => r.subject_id);
+  const tIds = list.filter((r) => r.role === "teacher").map((r) => r.subject_id);
+  const [st, te] = await Promise.all([
+    sIds.length ? db().from("students").select("id,name,class_name,phone").in("id", sIds) : { data: [] },
+    tIds.length ? db().from("teachers").select("id,name,phone").in("id", tIds) : { data: [] },
+  ]);
+  const m = new Map<string, { name: string; class_name?: string; phone?: string }>();
+  for (const x of [...(st.data ?? []), ...(te.data ?? [])] as { id: string; name: string; class_name?: string; phone?: string }[]) m.set(x.id, x);
+  return m;
+}
+
+/** Student/teacher logins waiting for the admin's approval. */
+export const adminLoginRequests = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    const { data: rows } = await db().from("sessions").select("token,role,subject_id,created_at").eq("approved", false).order("created_at", { ascending: false }).limit(200);
+    const list = (rows ?? []) as { token: string; role: string; subject_id: string; created_at: string }[];
+    const names = await namesFor(list);
+    return list.map((r) => ({
+      key: r.token.slice(0, 16),
+      role: r.role,
+      name: names.get(r.subject_id)?.name ?? "—",
+      className: names.get(r.subject_id)?.class_name ?? "",
+      phone: names.get(r.subject_id)?.phone ?? "",
+      createdAt: r.created_at,
+    }));
+  });
+
+export const adminDecideLogin = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; key: string; approve: boolean }) => d)
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    if (!/^[0-9a-f]{16}$/.test(data.key ?? "")) throw new Error("Bad request");
+    const q = db().from("sessions");
+    if (data.approve) await q.update({ approved: true }).like("token", data.key + "%").eq("approved", false);
+    else await q.delete().like("token", data.key + "%").eq("approved", false);
+    return { ok: true };
+  });

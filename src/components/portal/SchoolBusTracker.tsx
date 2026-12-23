@@ -18,23 +18,18 @@ interface BusRouteState {
   lastUpdated: string | null;
 }
 
-const DEFAULT_DRIVERS: SchoolDriver[] = [
-  { id: "drv-1", name: "ମନୋଜ କୁମାର ବେହେରା", phone: "9437000001", busNumber: "OD-22-B-1234 (ବସ୍ ୧)", route: "ଶଙ୍ଖୁଳା - ଭଦ୍ରକ ଟାଉନ୍", pin: "2026" },
-  { id: "drv-2", name: "ରବୀନ୍ଦ୍ର ନାଥ ରାଉତ", phone: "9437000002", busNumber: "OD-22-A-5678 (ବସ୍ ୨)", route: "ଧିଆଭୁଇଁପୁର - ରାନ୍ଦିଆ", pin: "2026" },
-];
-
 export function SchoolBusTracker() {
   const [drivers, setDrivers] = useState<SchoolDriver[]>(() => {
     try {
       const saved = localStorage.getItem("ssvm_school_drivers");
-      return saved ? JSON.parse(saved) : DEFAULT_DRIVERS;
+      return saved ? (JSON.parse(saved) as SchoolDriver[]) : [];
     } catch {
-      return DEFAULT_DRIVERS;
+      return [];
     }
   });
 
-  const [selectedBus, setSelectedBus] = useState<string>(drivers[0]?.busNumber || "OD-22-B-1234 (ବସ୍ ୧)");
-  const [busState, setBusState] = useState<BusRouteState | null>(null);
+  const [selectedBus, setSelectedBus] = useState<string>(drivers[0]?.busNumber || "");
+
 
   // ସ୍କୁଲ୍ ଚଳାଚଳ ସମୟ ଯାଞ୍ଚ (ସକାଳ ୭:୦୦ - ୯:୩୦ ଓ ଅପରାହ୍ନ ୩:୩୦ - ୫:୩୦)
   const isSchoolHours = () => {

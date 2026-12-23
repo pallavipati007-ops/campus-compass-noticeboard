@@ -29,6 +29,7 @@ export const examInput = z.object({
   subject: z.string().trim().min(1).max(100), duration: z.number().int().min(1).max(180),
   classNames: z.array(z.string().trim().min(1).max(80)).min(1).max(20),
   languages: z.array(examLang).min(1).max(4), questionLang: examLang,
+  maxUfmAlerts: z.number().int().min(1).max(10).default(2),
   opensAt: windowTime.optional(), closesAt: windowTime.optional(),
   questions: z.array(z.object({ question: z.string().trim().min(1).max(4000), options: z.array(z.string().trim().min(1).max(1000)).length(4), correct_index: z.number().int().min(0).max(3), diagram_note: z.string().max(2000) })).min(1).max(200),
 }).superRefine((d, ctx) => {

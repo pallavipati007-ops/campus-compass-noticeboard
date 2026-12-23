@@ -48,7 +48,7 @@ export const adminList = createServerFn({ method: "POST" })
     }
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
-    let clean = ((rows ?? []) as Row[]).map((r) => {
+    let clean: Row[] = ((rows ?? []) as Row[]).map((r) => {
       const { password_hash, ...rest } = r;
       return { ...rest, has_password: Boolean(password_hash) };
     });

@@ -30,7 +30,17 @@ export function SchoolBusTracker() {
 
   const [selectedBus, setSelectedBus] = useState<string>(drivers[0]?.busNumber || "");
 
-
+  const [busState, setBusState] = useState<BusRouteState>({
+    driverName: drivers[0]?.name || "ମନୋଜ କୁମାର ବେହେରା",
+    driverPhone: drivers[0]?.phone || "9437000001",
+    busNumber: drivers[0]?.busNumber || "OD-22-B-1234 (ବସ୍ ୧)",
+    isActive: false,
+    latitude: null,
+    longitude: null,
+    speed: null,
+    lastUpdated: null,
+  });
+  
   // ସ୍କୁଲ୍ ଚଳାଚଳ ସମୟ ଯାଞ୍ଚ (ସକାଳ ୭:୦୦ - ୯:୩୦ ଓ ଅପରାହ୍ନ ୩:୩୦ - ୫:୩୦)
   const isSchoolHours = () => {
     const now = new Date();

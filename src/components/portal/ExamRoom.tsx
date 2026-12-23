@@ -99,6 +99,8 @@ type Run = Awaited<ReturnType<typeof startExam>>;
       toast.error("ଦୟାକରି ପରୀକ୍ଷା ନିୟମାବଳୀରେ ସହମତି ପ୍ରଦାନ କରନ୍ତୁ।");
       return;
     }
+        stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+        
     setBusy(true);
     setError("");
     try {

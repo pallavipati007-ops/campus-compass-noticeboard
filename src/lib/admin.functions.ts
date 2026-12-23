@@ -52,15 +52,17 @@ export const adminList = createServerFn({ method: "POST" })
       const { password_hash, ...rest } = r;
       return { ...rest, has_password: Boolean(password_hash) };
     });
-    if (data.table === "teachers") {
-      clean = clean.map((r) => {
-        const assignments = (r["teaching_assignments"] as { class_name?: string; subject?: string }[]) ?? [];
+        if (data.table === "teachers") {
+      clean = clean.map((r: Row) => {
+        const assignments = (r["teaching_assignments"] as { class_name?: string; subject?: string }[] | undefined) ?? [];
+        const assigned = (r["assigned_classes"] as string[] | undefined) ?? [];
         const classesStr = assignments.length
           ? assignments.map((a) => (a.subject ? `${a.class_name}:${a.subject}` : a.class_name)).join(", ")
-          : ((r["assigned_classes"] as string[]) ?? []).join(", ");
+          : assigned.join(", ");
         return { ...r, classes: classesStr };
       });
     }
+
     return (await signRows(clean, [...cfg.files])) as Row[];
   });
 

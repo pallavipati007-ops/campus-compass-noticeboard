@@ -58,18 +58,31 @@ export function PwaControls() {
 
   return (
     <>
-      {/* PWA Install Banner (Top bar for mobile/desktop visitors) */}
-      {!standalone && (
-        <div className="no-print border-b bg-primary/10 text-primary-foreground">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2">
-            <div className="flex items-center gap-2 text-foreground text-sm font-semibold">
-              <Smartphone className="h-4 w-4 text-primary" />
-              <span>{L("ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର PWA ଆପ୍", "SSVM Sankhula Official School App")}</span>
+            {!standalone && !hideBar && (
+        <div className="no-print border-b bg-background/95">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5">
+            <div className="flex items-center gap-2 text-foreground text-xs sm:text-sm font-semibold">
+              <Smartphone className="h-4 w-4 text-primary shrink-0" />
+              <span className="truncate">{L("ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର ଆପ୍", "SSVM Sankhula School App")}</span>
             </div>
-            <Button size="sm" onClick={handleInstallClick} className="gap-1.5 font-bold shadow-sm">
-              <Download className="h-4 w-4" />
-              {L("ମୋବାଇଲ୍‌ରେ ଇନ୍‌ଷ୍ଟଲ୍ କରନ୍ତୁ", "Install on Mobile")}
-            </Button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button size="sm" onClick={handleInstallClick} className="h-8 gap-1.5 text-xs font-bold">
+                <Download className="h-3.5 w-3.5" />
+                {L("ଇନ୍‌ଷ୍ଟଲ୍", "Install")}
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                aria-label={L("ବନ୍ଦ କରନ୍ତୁ", "Close")}
+                onClick={() => {
+                  setHideBar(true);
+                  localStorage.setItem("ssvm_hide_install_bar", "1");
+                }}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       )}

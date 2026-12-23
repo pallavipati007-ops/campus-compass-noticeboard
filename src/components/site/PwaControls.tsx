@@ -16,7 +16,8 @@ export function PwaControls() {
   const [help, setHelp] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("unsupported");
   const [dismiss, setDismiss] = useState(false);
-
+  const [hideBar, setHideBar] = useState(false);
+  
   const L = (or: string, en: string) => (lang === "or" ? or : en);
 
   useEffect(() => {

@@ -215,6 +215,7 @@ export const staffCreateExam = createServerFn({ method: "POST" })
       mode: "sadharana",
       opens_at: data.opensAt ?? null,
       closes_at: data.closesAt ?? null,
+      max_ufm_alerts: data.maxUfmAlerts,
       languages: data.languages,
     }).select("id").single();
     if (error || !exam) throw new Error("Could not create exam");

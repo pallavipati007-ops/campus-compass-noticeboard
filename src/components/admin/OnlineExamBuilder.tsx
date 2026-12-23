@@ -239,9 +239,10 @@ export function OnlineExamBuilder({ t }: { t: string }) {
                       <span className="font-bold text-sm text-primary">{ex.title}</span>
                       <Badge variant="secondary" className="text-[10px]">{ex.subject}</Badge>
                     </div>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      ଶ୍ରେଣୀ: {ex.class_name} • ସମୟ: {ex.duration_minutes} ମିନିଟ୍ • ପ୍ରଶ୍ନ: {ex.question_count}
+                                        <p className="text-[11px] text-muted-foreground mt-1">
+                      ଶ୍ରେଣୀ: {ex.class_names?.length ? ex.class_names.join(", ") : ex.class_name} • ସମୟ: {ex.duration_min} ମିନିଟ୍
                     </p>
+                    
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-2 border-t">
                     <Button

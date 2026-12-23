@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useLang } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { registerSchoolPwa } from "@/lib/pwa";
+import { subscribeUserToPush } from "@/lib/push";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -149,13 +150,24 @@ export function PwaControls() {
           <div className="flex gap-2 pt-2">
             <Button
               className="flex-1"
-              onClick={async () => {
+                            onClick={async () => {
                 try {
-                  setPermission(await Notification.requestPermission());
+                  const res = await Notification.requestPermission();
+                  setPermission(res);
+                  if (res === "granted") {
+                    const vapidKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
+                    if (vapidKey) {
+                      const sub = await subscribeUserToPush(vapidKey);
+                      if (sub) {
+                        localStorage.setItem("ssvm_push_subscription", JSON.stringify(sub));
+                      }
+                    }
+                  }
                 } catch {
                   setDismiss(true);
                 }
               }}
+
             >
               {L("ଅନୁମତି ଦିଅନ୍ତୁ", "Allow")}
             </Button>

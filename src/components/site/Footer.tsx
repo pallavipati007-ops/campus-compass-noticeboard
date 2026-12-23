@@ -42,11 +42,9 @@ export function Footer() {
         <div>
           <h3 className="font-display text-lg font-semibold text-gold">Links</h3>
           <div className="mt-4 grid grid-cols-2 gap-2 text-sm text-royal-foreground/80">
-            <Link to="/notices" className="hover:text-gold">{t("notices")}</Link>
+          
             <Link to="/gallery" className="hover:text-gold">{t("gallery")}</Link>
             <Link to="/fees" className="hover:text-gold">{t("fees")}</Link>
-            <Link to="/repository" className="hover:text-gold">{t("repository")}</Link>
-            <Link to="/complaints" className="hover:text-gold">{t("complaints")}</Link>
             {hydrated && (me ? <Link to="/portal" className="break-words hover:text-gold">{me.name}</Link> : !meLoading && <Link to="/login" className="hover:text-gold">{t("login")}</Link>)}
             <Link to="/admin" className="flex items-center gap-1 hover:text-gold"><ShieldCheck className="h-3.5 w-3.5" />{t("admin")}</Link>
           </div>

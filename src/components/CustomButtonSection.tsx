@@ -15,7 +15,7 @@ import { printAdmitCard } from "@/components/admin/admit-print";
 import { Calendar, MapPin, Printer, CheckCircle2, Loader2, Sparkles, ArrowRight, QrCode } from "lucide-react";
 
 export function CustomButtonSection({ placement = "home" }: { placement?: "home" | "portal" }) {
-  const { me } = useSession();
+  const { me, token } = useSession();
   const [selectedButton, setSelectedButton] = useState<CustomButton | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [paymentMode, setPaymentMode] = useState<"phonepe" | "offline">("phonepe");
@@ -24,14 +24,14 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successData, setSuccessData] = useState<{ 
-    id: string; 
-    rollNumber: string; 
-    title: string; 
-    applicantName: string; 
-    isApproved?: boolean;
+  const [successData, setSuccessData] = useState<{
+    id: string;
+    rollNumber: string;
+    title: string;
+    applicantName: string;
     venue?: string;
     eventDate?: string;
+    className?: string;
   } | null>(null);
 
   const { data: buttons, isLoading } = useQuery({
@@ -40,20 +40,19 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     staleTime: 1000 * 60 * 2,
   });
 
-    const activeButtons = (buttons ?? []).filter((b: CustomButton) => {
+  const activeButtons = (buttons ?? []).filter((b: CustomButton) => {
     if (placement === "home") {
-      return b.audience === "both" || b.audience === "external" || b.audience === "home";
+      return b.audience === "both" || b.audience === "external";
     }
     if (placement === "portal") {
-      // ଯଦି ବଟନ୍‌ରେ ନିର୍ଦ୍ଦିଷ୍ଟ ଶ୍ରେଣୀ ବଛାଯାଇଛି, ତେବେ କେବଳ ସେହି ଶ୍ରେଣୀର ପିଲା ଦେଖିବେ
-      if (me?.className && b.eligible_classes && b.eligible_classes.length > 0) {
-        if (!b.eligible_classes.includes(me.className)) return false;
+      if (b.audience === "external") return false;
+      if (me?.className && b.eligible_classes.length > 0 && !b.eligible_classes.includes(me.className)) {
+        return false;
       }
-      return b.audience === "both" || b.audience === "school" || b.audience === "internal" || b.audience === "portal";
+      return b.audience === "both" || b.audience === "school";
     }
     return true;
   });
-
 
   if (isLoading || activeButtons.length === 0) return null;
 
@@ -62,31 +61,28 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
       window.open(btn.destination_url, "_blank");
       return;
     }
-    const cached = localStorage.getItem(`ssvm_app_${btn.id}`);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        setSuccessData(parsed);
-        setSelectedButton(btn);
-        return;
-      } catch {}
-    }
     setSelectedButton(btn);
     setErrorMsg(null);
     setSuccessData(null);
     setFormValues({
       applicant_name: me?.name ?? "",
+      name: me?.name ?? "",
       phone: me?.phone ?? "",
       class_name: me?.className ?? "",
       father_name: me?.fatherName ?? "",
     });
+    setPaymentMode("phonepe");
     setUtrNumber("");
     setScreenshotNote("");
     setAgreedTerms(false);
   };
 
   const handleInputChange = (key: string, val: string) => {
-    setFormValues((prev) => ({ ...prev, [key]: val }));
+    setFormValues((prev) => ({
+      ...prev,
+      [key]: val,
+      ...(key === "applicant_name" ? { name: val } : {}),
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -99,33 +95,33 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      const answers: Record<string, unknown> = { ...formValues };
-      if (selectedButton.fee_amount > 0) {
-        answers["_payment_mode"] = paymentMode;
-        answers["_utr"] = utrNumber.trim();
-        answers["_payment_screenshot_note"] = screenshotNote.trim();
-        answers["_admin_email_alert"] = "pramodkumarpati594@gmail.com";
-      }
-
       const res = await submitCustomApplication({
         data: {
-          button_id: selectedButton.id,
-          answers,
+          buttonId: selectedButton.id,
+          ...(token ? { token } : {}),
+          values: formValues,
+          ...(selectedButton.fee_amount > 0
+            ? {
+                payment: {
+                  mode: paymentMode,
+                  ...(utrNumber.trim() ? { utr: utrNumber.trim() } : {}),
+                  ...(screenshotNote.trim() ? { note: screenshotNote.trim() } : {}),
+                },
+              }
+            : {}),
         },
       });
 
-      const resultPayload = {
+      const payload = {
         id: res.id,
         rollNumber: res.rollNumber,
-        title: selectedButton.title,
+        title: selectedButton.title_or || selectedButton.title,
         applicantName: String(formValues["applicant_name"] ?? formValues["name"] ?? me?.name ?? "Applicant"),
-        isApproved: false,
         venue: selectedButton.venue,
+        className: formValues["class_name"] ?? me?.className ?? "",
         ...(selectedButton.event_date ? { eventDate: selectedButton.event_date } : {}),
       };
-
-      localStorage.setItem(`ssvm_app_${selectedButton.id}`, JSON.stringify(resultPayload));
-      setSuccessData(resultPayload);
+      setSuccessData(payload);
       playNotificationChime();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "ଆବେଦନ ସଫଳ ହେଲା ନାହିଁ; ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।");
@@ -138,9 +134,9 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
     <div className="my-8 rounded-2xl border-2 border-primary/20 bg-gradient-to-r from-amber-500/10 via-primary/5 to-orange-500/10 p-6 shadow-md">
       <div className="mb-4 flex items-center justify-between gap-2 border-b border-primary/10 pb-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-amber-600 animate-pulse" />
+          <Sparkles className="h-5 w-5 text-amber-600" />
           <h2 className="text-xl font-bold tracking-tight text-foreground">
-            ବିଶେଷ ପ୍ରବେଶିକା, ମେଧାବୃତ୍ତି ଓ ପଞ୍ଜୀକରଣ (Online Registration)
+            ବିଶେଷ ପ୍ରବେଶିକା, ମେଧାବୃତ୍ତି ଓ ପଞ୍ଜୀକରଣ
           </h2>
         </div>
         <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -156,7 +152,7 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
           >
             <div>
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-bold text-lg text-foreground">{btn.title}</h3>
+                <h3 className="font-bold text-lg text-foreground">{btn.title_or || btn.title}</h3>
                 {btn.fee_amount > 0 ? (
                   <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-600">
                     ₹{btn.fee_amount}
@@ -181,10 +177,7 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
               </div>
             </div>
 
-            <Button
-              onClick={() => handleOpenForm(btn)}
-              className="mt-4 w-full gap-2 font-semibold shadow-sm"
-            >
+            <Button onClick={() => handleOpenForm(btn)} className="mt-4 w-full gap-2 font-semibold shadow-sm">
               ଆବେଦନ କରନ୍ତୁ / ପଞ୍ଜୀକରଣ <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -194,7 +187,7 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
       <Dialog open={!!selectedButton} onOpenChange={(open) => !open && setSelectedButton(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">{selectedButton?.title}</DialogTitle>
+            <DialogTitle className="text-xl font-bold">{selectedButton?.title_or || selectedButton?.title}</DialogTitle>
             <DialogDescription>
               {selectedButton?.venue && `ସ୍ଥାନ: ${selectedButton.venue} | `}
               {selectedButton?.fee_amount ? `ଫିସ୍: ₹${selectedButton.fee_amount}` : "ନିଶୁଳ୍କ (Free)"}
@@ -209,36 +202,28 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
               <div>
                 <h3 className="text-lg font-bold text-emerald-700">ଆବେଦନ ସଫଳତାର ସହ ଦାଖଲ ହୋଇଛି!</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  ଆପଣଙ୍କ Roll No: <strong className="text-foreground">{successData.rollNumber}</strong>
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  ଆଡମିନ୍ ଯାଞ୍ଚ କରି ଅନୁମୋଦନ କଲାପରେ ଆପଣଙ୍କୁ ସୂଚିତ କରାଯିବ।
+                  Roll No: <strong className="text-foreground">{successData.rollNumber}</strong>
                 </p>
               </div>
-
-              <div className="rounded-lg border bg-muted/40 p-4 text-left text-sm space-y-1">
-                <p><strong>ନାମ:</strong> {successData.applicantName}</p>
-                <p><strong>କାର୍ଯ୍ୟକ୍ରମ:</strong> {successData.title}</p>
-                {successData.venue && <p><strong>ପରୀକ୍ଷା କେନ୍ଦ୍ର:</strong> {successData.venue}</p>}
-                {successData.eventDate && <p><strong>ତାରିଖ:</strong> {successData.eventDate}</p>}
-              </div>
-
-              <div className="flex gap-2 justify-center pt-2">
+              <div className="flex flex-wrap gap-2 justify-center pt-2">
                 <Button
                   onClick={() =>
-                    printAdmitCard({
-                      applicant_name: successData.applicantName,
-                      roll_number: successData.rollNumber,
-                      class_name: formValues["class_name"] || "All",
-                    }, {
-                      title_or: successData.title,
-                      venue: successData.venue,
-                      event_date: successData.eventDate,
-                    })
+                    printAdmitCard(
+                      {
+                        applicant_name: successData.applicantName,
+                        roll_number: successData.rollNumber,
+                        class_name: successData.className || "All",
+                      },
+                      {
+                        title_or: successData.title,
+                        venue: successData.venue,
+                        event_date: successData.eventDate,
+                      },
+                    )
                   }
                   className="gap-2"
                 >
-                  <Printer className="h-4 w-4" /> ପ୍ରବେଶ ପତ୍ର (Admit Card) ପ୍ରିଣ୍ଟ୍ କରନ୍ତୁ
+                  <Printer className="h-4 w-4" /> ପ୍ରବେଶ ପତ୍ର ପ୍ରିଣ୍ଟ୍
                 </Button>
                 <Button variant="outline" onClick={() => setSelectedButton(null)}>
                   ବନ୍ଦ କରନ୍ତୁ
@@ -274,6 +259,21 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
                           ))}
                         </SelectContent>
                       </Select>
+                    ) : f.type === "select" ? (
+                      <Select
+                        value={formValues[f.key] ?? ""}
+                        onValueChange={(val) => handleInputChange(f.key, val)}
+                        required={f.required}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="ବାଛନ୍ତୁ" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(f.options ?? []).map((opt) => (
+                            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     ) : f.type === "textarea" ? (
                       <Textarea
                         value={formValues[f.key] ?? ""}
@@ -297,11 +297,7 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
 
               {selectedButton && selectedButton.fee_amount > 0 && (
                 <div className="rounded-xl border bg-amber-500/5 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm">ପେମେଣ୍ଟ ମାଧ୍ୟମ (Fee: ₹{selectedButton.fee_amount})</span>
-                    <span className="text-xs font-semibold text-primary">Pramod Kumar Pati</span>
-                  </div>
-
+                  <span className="font-bold text-sm">ପେମେଣ୍ଟ ମାଧ୍ୟମ (₹{selectedButton.fee_amount})</span>
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       type="button"
@@ -315,24 +311,17 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
                       type="button"
                       variant={paymentMode === "offline" ? "default" : "outline"}
                       onClick={() => setPaymentMode("offline")}
-                      className="gap-2 text-xs"
+                      className="text-xs"
                     >
                       ଅଫଲାଇନ୍ (Cash)
                     </Button>
                   </div>
-
                   {paymentMode === "phonepe" ? (
                     <div className="rounded-lg border bg-card p-3 text-xs space-y-2">
-                      <p className="font-semibold text-foreground">
-                        PhonePe / Google Pay Number: <strong className="text-primary">+91 94370 00000</strong>
-                      </p>
-                      <p className="text-muted-foreground">
-                        UPI ID: <strong className="text-foreground">{"pramodkumarpati594@okaxis"}</strong>
-                      </p>
                       <div>
-                        <Label className="text-xs">Transaction / UTR Number *</Label>
+                        <Label className="text-xs">UTR / Transaction Number *</Label>
                         <Input
-                          placeholder="୧୨ ଡିଜିଟ୍ UTR / Ref No."
+                          placeholder="12 digit UTR"
                           value={utrNumber}
                           onChange={(e) => setUtrNumber(e.target.value)}
                           required
@@ -340,9 +329,9 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
                         />
                       </div>
                       <div>
-                        <Label className="text-xs">Payment Screenshot ବିବରଣୀ / ନୋଟ୍</Label>
+                        <Label className="text-xs">Payment Note</Label>
                         <Input
-                          placeholder="ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ସମୟ କିମ୍ବା ନୋଟ୍"
+                          placeholder="ସମୟ କିମ୍ବା ନୋଟ୍"
                           value={screenshotNote}
                           onChange={(e) => setScreenshotNote(e.target.value)}
                           className="mt-1 h-8"
@@ -351,25 +340,23 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground bg-muted/40 p-2.5 rounded-md">
-                      * ଅଫଲାଇନ୍ ମାଧ୍ୟମରେ ସ୍କୁଲ୍ ଅଫିସ୍‌ରେ ଶ୍ରୀ ପ୍ରମୋଦ କୁମାର ପତିଙ୍କୁ ଫିସ୍ ଦାଖଲ କଲେ ଆଡମିନ୍ ଅନୁମୋଦନ କରିବେ।
+                      ସ୍କୁଲ୍ ଅଫିସ୍‌ରେ ଫିସ୍ ଦାଖଲ କଲେ ଆଡମିନ୍ ଅନୁମୋଦନ କରିବେ।
                     </p>
                   )}
                 </div>
               )}
 
               <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-2">
-                <p className="font-bold text-foreground">ନିୟମାବଳୀ (Terms & Guidelines):</p>
-                <p className="text-muted-foreground whitespace-pre-line leading-relaxed">
-                  {selectedButton?.terms || "ମୁଁ ଏହି କାର୍ଯ୍ୟକ୍ରମର ସମସ୍ତ ନିୟମାବଳୀ ମାନିବାକୁ ପ୍ରସ୍ତୁତ ଅଛି ଏବଂ ସମସ୍ତ ପ୍ରଦତ୍ତ ତଥ୍ୟ ସଠିକ୍ ଅଟେ।"}
-                </p>
+                <p className="font-bold text-foreground">ନିୟମାବଳୀ:</p>
+                <p className="text-muted-foreground whitespace-pre-line">{selectedButton?.terms}</p>
                 <label className="flex items-center gap-2 pt-1 font-semibold text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={agreedTerms}
                     onChange={(e) => setAgreedTerms(e.target.checked)}
-                    className="h-4 w-4 rounded border-primary text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded"
                   />
-                  <span>ମୁଁ ସମସ୍ତ ନିୟମାବଳୀ ପଢ଼ିଲି ଏବଂ ସମ୍ମତି ଜଣାଉଛି (I Agree)</span>
+                  <span>ମୁଁ ସମସ୍ତ ନିୟମାବଳୀ ମାନିବାକୁ ସମ୍ମତ।</span>
                 </label>
               </div>
 

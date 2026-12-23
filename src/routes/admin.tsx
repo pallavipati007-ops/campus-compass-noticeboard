@@ -18,8 +18,9 @@ import { OfflinePaperPrinter } from "@/components/admin/OfflinePaperPrinter";
 import { useSession } from "@/lib/session";
 import {
   adminDashboard, adminSessions, adminResetSessions, adminList, adminSave, adminDelete, adminSaveContent,
-  adminUploadImage, adminGetKeys, adminSaveKeys, adminTestAI, adminChangePassword, adminVerifyPayment, type AdminTable,
+  adminUploadImage, adminUploadFile, adminGetKeys, adminSaveKeys, adminTestAI, adminChangePassword, adminVerifyPayment, type AdminTable,
 } from "@/lib/admin.functions";
+
 import { staffStudents, staffSaveMarks } from "@/lib/staff.functions";
 import { CONTENT_GROUPS } from "@/lib/site-content";
 import { compressImage, errMsg } from "@/lib/files";

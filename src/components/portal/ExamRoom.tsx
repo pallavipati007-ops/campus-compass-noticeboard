@@ -76,23 +76,23 @@ type Run = Awaited<ReturnType<typeof startExam>>;
   }
 
   function sync(reason?: string) {
-    const photo = snapshot();
     queue.current = queue.current.then(async () => {
       if (!active.current) return;
       try {
         const r = await heartbeat({
-          data: { token, examId, answers: answersRef.current, ...(photo ? { snapshotBase64: photo } : {}), ...(reason ? { violation: reason } : {}) },
+          data: { token, examId, answers: answersRef.current, ...(reason ? { violation: reason } : {}) },
         });
         setViolations(r.violations);
-        if (shouldAutoSubmit(r.violations)) {
+        if (r.violations >= maxViolations || shouldAutoSubmit(r.violations)) {
           active.current = false;
-          void submit(reason || "Repeated security violation");
+          void submit(reason || "Repeated security violation (UFM)");
         }
       } catch {
         setError("ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।");
       }
     });
   }
+
 
   async function launch() {
     if (!rulesAgreed) {

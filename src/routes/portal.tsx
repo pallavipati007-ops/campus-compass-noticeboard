@@ -18,6 +18,8 @@ import { compressImage, errMsg } from "@/lib/files";
 import { PaymentPanel } from "@/components/portal/PaymentPanel";
 import { ExamRoom } from "@/components/portal/ExamRoom";
 import { TeacherPanel } from "@/components/portal/TeacherPanel";
+import { MarksheetCard } from "@/components/admin/MarksheetCard";
+import { WeeklyNotesList } from "@/components/portal/WeeklyNotesList";
 
 export const Route = createFileRoute("/portal")({
   head: () => pageHead("Student & Teacher Portal", "SSVM Sankhula student exams, school marks, fees and teacher workspace."),
@@ -242,11 +244,37 @@ function Portal() {
                 </table>
               </div>
               {!marks.isPending && !marks.data?.marks.length && !marks.data?.attempts.length && <p className="py-6 text-muted-foreground">କୌଣସି ମାର୍କସିଟ୍ ପ୍ରକାଶିତ ହୋଇନାହିଁ।</p>}
+                            {((marks.data?.marks.length ?? 0) > 0 || (marks.data?.attempts.length ?? 0) > 0) && (
+                <div className="mt-8">
+                  <MarksheetCard
+                    studentName={me.name}
+                    className={me.className || ""}
+                    examTitle="ସମ୍ପୂର୍ଣ୍ଣ ଫଳାଫଳ"
+                    rollNo={me.rollNo || "—"}
+                    rows={[
+                      ...(marks.data?.marks ?? []).map((m) => ({
+                        subject: m.subject,
+                        full: Number(m.max_marks),
+                        obtained: Number(m.obtained),
+                      })),
+                      ...(marks.data?.attempts ?? []).map((a) => ({
+                        subject: a.exams?.subject || a.exams?.title || "ପରୀକ୍ଷା",
+                        full: Number(a.total),
+                        obtained: Number(a.score),
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
+
               {notes && <div className="mt-8 whitespace-pre-wrap leading-relaxed rounded-xl border bg-muted/40 p-4">{notes}</div>}
             </div>
           )}
+
+                      <div className="mt-8">
+                <WeeklyNotesList notes={[]} />
+              </div>
           
-          {tab === "bus" && <SchoolBusTracker />}
           
           {tab === "profile" && (
             <div className="max-w-2xl">

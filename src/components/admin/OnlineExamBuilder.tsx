@@ -167,6 +167,8 @@ export function OnlineExamBuilder({ t }: { t: string }) {
           classNames: selectedClasses,
           subject,
           duration,
+          maxUfmAlerts,
+          
           opensAt: toIso(opensAt),
           closesAt: toIso(closesAt),
           languages,
@@ -336,7 +338,7 @@ export function OnlineExamBuilder({ t }: { t: string }) {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-4">
               <div>
                 <label className="text-xs font-semibold">ସମୟ ଅବଧି (ମିନିଟ୍)</label>
                 <Input
@@ -348,6 +350,18 @@ export function OnlineExamBuilder({ t }: { t: string }) {
                   className="mt-1 text-xs"
                 />
               </div>
+                            <div>
+                <label className="text-xs font-semibold">ସର୍ବାଧିକ UFM ଆଲର୍ଟ (ଅଟୋ-ସବମିଟ୍)</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={maxUfmAlerts}
+                  onChange={(e) => setMaxUfmAlerts(Math.max(1, Math.min(10, Number(e.target.value) || 2)))}
+                  className="mt-1 text-xs"
+                />
+              </div>
+              
               <div>
                 <label className="text-xs font-semibold">ଆରମ୍ଭ ସମୟ (ଇଚ୍ଛାଧୀନ)</label>
                 <Input type="datetime-local" value={opensAt} onChange={(e) => setOpens(e.target.value)} className="mt-1 text-xs" />

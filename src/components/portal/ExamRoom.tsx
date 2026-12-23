@@ -140,17 +140,18 @@ type Run = Awaited<ReturnType<typeof startExam>>;
     return () => { wakeLock?.release().catch(() => {}); };
   }, []);
 
-  // ଟ୍ୟାବ୍ ବଦଳାଇବା କିମ୍ବା ମିନିମାଇଜ୍ କଲେ ସ୍ୱତଃ ଦାଖଲ
-  useEffect(() => {
+    useEffect(() => {
     const handleBlur = () => {
-      if (active.current) {
-        toast.warning("ଟ୍ୟାବ୍ ବଦଳାଇବା କାରଣରୁ ପରୀକ୍ଷା ସ୍ୱତଃ ଦାଖଲ ହେଉଛି!");
-        void submit("Security auto-submit: Tab switched or browser minimized");
+      if (active.current && Date.now() - lastViolation.current > 2000) {
+        lastViolation.current = Date.now();
+        toast.warning("ଅନ୍ୟ ଟ୍ୟାବ୍/ଆପ୍ ଖୋଲିଲେ UFM ଆଲର୍ଟ ଗଣନା ହେବ!");
+        sync("Tab switched or window lost focus");
       }
     };
     window.addEventListener("blur", handleBlur);
     return () => window.removeEventListener("blur", handleBlur);
   }, []);
+            
 
   useEffect(() => () => { active.current = false; stopCamera(); }, []);
 

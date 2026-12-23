@@ -1,4 +1,4 @@
-
+import { DiagramSvg, type DiagramType } from "@/components/exam/DiagramSvg";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Camera, ShieldCheck, Clock, AlertTriangle, CheckSquare, Square } from "lucide-react";
@@ -353,12 +353,22 @@ type Run = Awaited<ReturnType<typeof startExam>>;
               {run.questions.map((q, i) => (
                 <section key={q.id} className="rounded-lg border bg-card p-4 shadow-sm">
                   <h2 className="text-sm sm:text-base font-bold text-primary">{i + 1}. {q.question}</h2>
-                  {q.diagram_note && (
-                    <div className="my-3 p-3 rounded-lg border border-dashed bg-muted/30 text-xs">
-                      <span className="font-semibold text-primary block mb-1">📐 [ ଚିତ୍ର ବିବରଣୀ ]:</span>
-                      <p className="text-muted-foreground">{q.diagram_note}</p>
-                    </div>
-                  )}
+                                    {q.diagram_note && (() => {
+                    const txt = q.diagram_note.toLowerCase();
+                    const dType: DiagramType | null =
+                      txt.includes("ତ୍ରିଭୁଜ") || txt.includes("triangle") ? "triangle" :
+                      txt.includes("ବୃତ୍ତ") || txt.includes("circle") ? "circle" :
+                      txt.includes("ଆୟତ") || txt.includes("rectangle") ? "rectangle" :
+                      txt.includes("କୋଣ") || txt.includes("angle") ? "angle" : null;
+                    return (
+                      <div className="my-3 p-3 rounded-lg border border-dashed bg-muted/30 text-xs">
+                        {dType && <DiagramSvg type={dType} />}
+                        <span className="font-semibold text-primary block mb-1">📐 [ ଚିତ୍ର ବିବରଣୀ ]:</span>
+                        <p className="text-muted-foreground">{q.diagram_note}</p>
+                      </div>
+                    );
+                  })()}
+
                   <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs">
                     {q.options.map((option, j) => (
                       <label

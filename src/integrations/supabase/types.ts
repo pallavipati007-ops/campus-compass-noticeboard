@@ -62,9 +62,12 @@ export type Database = {
           from_role: string
           id: string
           message: string
+          ref_code: string | null
           reply: string
           status: string
+          student_id: string | null
           subject: string
+          teacher_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -74,9 +77,12 @@ export type Database = {
           from_role?: string
           id?: string
           message: string
+          ref_code?: string | null
           reply?: string
           status?: string
+          student_id?: string | null
           subject?: string
+          teacher_id?: string | null
         }
         Update: {
           created_at?: string
@@ -85,22 +91,43 @@ export type Database = {
           from_role?: string
           id?: string
           message?: string
+          ref_code?: string | null
           reply?: string
           status?: string
+          student_id?: string | null
           subject?: string
+          teacher_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "complaints_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "complaints_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       custom_applications: {
         Row: {
           answers: NonNullable<Json>
           applicant_name: string
+          approved_at: string | null
           button_id: string
           class_name: string
           created_at: string
           id: string
+          payment_status: string
           phone: string
           roll_number: string
+          status: string
           student_id: string | null
           submission_key: string | null
         }
@@ -108,24 +135,30 @@ export type Database = {
         Insert: {
           answers?: NonNullable<Json>
           applicant_name: string
+          approved_at?: string | null
           button_id: string
           class_name?: string
           created_at?: string
           id?: string
+          payment_status?: string
           phone: string
           roll_number: string
+          status?: string
           student_id?: string | null
           submission_key?: string | null
         }
         Update: {
           answers?: NonNullable<Json>
           applicant_name?: string
+          approved_at?: string | null
           button_id?: string
           class_name?: string
           created_at?: string
           id?: string
+          payment_status?: string
           phone?: string
           roll_number?: string
+          status?: string
           student_id?: string | null
           submission_key?: string | null
         }
@@ -149,6 +182,7 @@ export type Database = {
       custom_buttons: {
         Row: {
           action_type: string
+          admin_upi: string
           audience: string
           created_at: string
           destination_url: string
@@ -158,6 +192,7 @@ export type Database = {
           fields: NonNullable<Json>
           id: string
           is_active: boolean
+          is_exam: boolean
           last_date: string | null
           next_roll: number
           roll_prefix: string
@@ -171,6 +206,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           action_type?: string
+          admin_upi?: string
           audience?: string
           created_at?: string
           destination_url?: string
@@ -180,6 +216,7 @@ export type Database = {
           fields?: NonNullable<Json>
           id?: string
           is_active?: boolean
+          is_exam?: boolean
           last_date?: string | null
           next_roll?: number
           roll_prefix?: string
@@ -192,6 +229,7 @@ export type Database = {
         }
         Update: {
           action_type?: string
+          admin_upi?: string
           audience?: string
           created_at?: string
           destination_url?: string
@@ -201,6 +239,7 @@ export type Database = {
           fields?: NonNullable<Json>
           id?: string
           is_active?: boolean
+          is_exam?: boolean
           last_date?: string | null
           next_roll?: number
           roll_prefix?: string
@@ -212,6 +251,155 @@ export type Database = {
           venue?: string
         }
         Relationships: []
+      }
+      custom_exam_attendance: {
+        Row: {
+          application_id: string
+          attendance_status: string
+          button_id: string
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          attendance_status?: string
+          button_id: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          attendance_status?: string
+          button_id?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_exam_attendance_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "custom_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custom_exam_attendance_button_id_fkey"
+            columns: ["button_id"]
+            isOneToOne: false
+            referencedRelation: "custom_buttons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_exam_marks: {
+        Row: {
+          application_id: string
+          id: string
+          obtained: number
+          subject_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          id?: string
+          obtained?: number
+          subject_id: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          id?: string
+          obtained?: number
+          subject_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_exam_marks_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "custom_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custom_exam_marks_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "custom_exam_subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_exam_subjects: {
+        Row: {
+          button_id: string
+          created_at: string
+          full_marks: number
+          id: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          button_id: string
+          created_at?: string
+          full_marks: number
+          id?: string
+          subject: string
+        }
+        Update: {
+          button_id?: string
+          created_at?: string
+          full_marks?: number
+          id?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_exam_subjects_button_id_fkey"
+            columns: ["button_id"]
+            isOneToOne: false
+            referencedRelation: "custom_buttons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_students: {
+        Row: {
+          bus_number: string
+          created_at: string
+          driver_id: string
+          id: string
+          stop_name: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bus_number: string
+          created_at?: string
+          driver_id: string
+          id?: string
+          stop_name?: string
+          student_id: string
+        }
+        Update: {
+          bus_number?: string
+          created_at?: string
+          driver_id?: string
+          id?: string
+          stop_name?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       exam_attempts: {
         Row: {
@@ -333,6 +521,7 @@ export type Database = {
           id: string
           is_active: boolean
           languages: string[]
+          max_ufm_alerts: number
           mode: string
           opens_at: string | null
           subject: string
@@ -348,6 +537,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           languages?: string[]
+          max_ufm_alerts?: number
           mode?: string
           opens_at?: string | null
           subject?: string
@@ -362,6 +552,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           languages?: string[]
+          max_ufm_alerts?: number
           mode?: string
           opens_at?: string | null
           subject?: string
@@ -374,6 +565,8 @@ export type Database = {
           due_day: number
           id: number
           late_fee_per_month: number
+          reminder_day: number
+          reminders_enabled: boolean
           session_start: string
         }
         ComputedFields: never
@@ -381,12 +574,16 @@ export type Database = {
           due_day?: number
           id?: number
           late_fee_per_month?: number
+          reminder_day?: number
+          reminders_enabled?: boolean
           session_start?: string
         }
         Update: {
           due_day?: number
           id?: number
           late_fee_per_month?: number
+          reminder_day?: number
+          reminders_enabled?: boolean
           session_start?: string
         }
         Relationships: []
@@ -649,6 +846,43 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          expires_at: string | null
+          id: string
+          owner_id: string
+          owner_role: string
+          p256dh: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          expires_at?: string | null
+          id?: string
+          owner_id: string
+          owner_role: string
+          p256dh: string
+          updated_at?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          expires_at?: string | null
+          id?: string
+          owner_id?: string
+          owner_role?: string
+          p256dh?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       questions: {
         Row: {
@@ -985,6 +1219,92 @@ export type Database = {
           sort_order?: number
           subject?: string
           teaching_assignments?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      user_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          student_id: string | null
+          target_path: string
+          teacher_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          student_id?: string | null
+          target_path?: string
+          teacher_id?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          student_id?: string | null
+          target_path?: string
+          teacher_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_notifications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_notifications_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekly_notes: {
+        Row: {
+          class_name: string
+          content_md: string
+          created_at: string
+          id: string
+          published_at: string | null
+          status: string
+          subject: string
+          title: string
+          week_label: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_name: string
+          content_md: string
+          created_at?: string
+          id?: string
+          published_at?: string | null
+          status?: string
+          subject: string
+          title: string
+          week_label: string
+        }
+        Update: {
+          class_name?: string
+          content_md?: string
+          created_at?: string
+          id?: string
+          published_at?: string | null
+          status?: string
+          subject?: string
+          title?: string
+          week_label?: string
         }
         Relationships: []
       }

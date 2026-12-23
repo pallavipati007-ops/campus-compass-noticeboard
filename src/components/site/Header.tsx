@@ -9,12 +9,10 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { to: "/", k: "home" },
-  { to: "/notices", k: "notices" },
   { to: "/gallery", k: "gallery" },
   { to: "/fees", k: "fees" },
-  { to: "/repository", k: "repository" },
-  { to: "/complaints", k: "complaints" },
 ] as const;
+
 
 export function Header() {
   const { t, lang, setLang } = useLang();

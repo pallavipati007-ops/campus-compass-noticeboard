@@ -198,7 +198,8 @@ export function OnlineExamBuilder({ t }: { t: string }) {
   const handleCleanStorage = async (examId?: string) => {
     if (!window.confirm("ଆପଣ ପରୀକ୍ଷାର ପୁରୁଣା ଫଟୋ ସ୍ନାପସଟ୍ ଗୁଡ଼ିକୁ ସଫା କରିବାକୁ ଚାହାଁନ୍ତି କି? (ଛାତ୍ରଙ୍କ ମାର୍କ ଓ ରେଜଲ୍ଟ ସୁରକ୍ଷିତ ରହିବ)")) return;
     try {
-      await cleanStorageFn({ data: { token: t, examId } });
+    await cleanStorageFn({ data: { token: t, ...(examId ? { examId } : {}) } });
+      
       toast.success("ପରୀକ୍ଷା ଷ୍ଟୋରେଜ୍ ସଫଳତାର ସହ ସଫା ହେଲା!");
     } catch (e: any) {
       toast.error(e.message || "ଷ୍ଟୋରେଜ୍ ସଫା ବିଫଳ ହେଲା");

@@ -9,8 +9,14 @@ import { shouldAutoSubmit, examLangLabel, type ExamLang } from "@/lib/portal-rul
 import { errMsg } from "@/lib/files";
 
 type Run = Awaited<ReturnType<typeof startExam>>;
+      export function ExamRoom({
+  token, examId, languages, maxViolations = 2, onClose,
+}: {
+  token: string; examId: string; languages: string[]; maxViolations?: number; onClose: () => void;
+}) {
+        
 
-export function ExamRoom({ token, examId, languages, onClose }: { token: string; examId: string; languages: string[]; onClose: () => void }) {
+
   const begin = useServerFn(startExam);
   const finish = useServerFn(submitExam);
   const heartbeat = useServerFn(examHeartbeat);

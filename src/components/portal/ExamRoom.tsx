@@ -163,6 +163,58 @@ type Run = Awaited<ReturnType<typeof startExam>>;
       toast.warning(reason);
       sync(reason);
     };
+            const probeCanvas = document.createElement("canvas");
+    probeCanvas.width = 64; probeCanvas.height = 48;
+    const probeCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
+    let audioCtx: AudioContext | null = null;
+    let analyser: AnalyserNode | null = null;
+    let audioData: Uint8Array | null = null;
+    try {
+      const s = stream.current;
+      if (s && s.getAudioTracks().length > 0) {
+        audioCtx = new AudioContext();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        audioCtx.createMediaStreamSource(s).connect(analyser);
+        audioData = new Uint8Array(analyser.frequencyBinCount);
+      }
+    } catch { /* audio check optional */ }
+
+    const FaceDet = (window as unknown as { FaceDetector?: new () => { detect: (el: HTMLVideoElement) => Promise<unknown[]> } }).FaceDetector;
+    const detector = FaceDet ? new FaceDet() : null;
+    let darkStreak = 0, noFaceStreak = 0, noiseStreak = 0;
+
+    const proctorTimer = setInterval(async () => {
+      if (!active.current || !video.current || video.current.readyState < 2) return;
+      // 1) କ୍ୟାମେରା କଳା/ବନ୍ଦ ଯାଞ୍ଚ
+      if (probeCtx) {
+        probeCtx.drawImage(video.current, 0, 0, 64, 48);
+        const px = probeCtx.getImageData(0, 0, 64, 48).data;
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += ((px[i] ?? 0) + (px[i + 1] ?? 0) + (px[i + 2] ?? 0)) / 3;
+        const avg = sum / (px.length / 4);
+        darkStreak = avg < 18 ? darkStreak + 1 : 0;
+        if (darkStreak >= 2) { darkStreak = 0; violation("Camera covered or too dark"); return; }
+      }
+      // 2) ମୁହଁ ନ ଦେଖାଯିବା ଯାଞ୍ଚ (FaceDetector ଥିବା ବ୍ରାଉଜର୍‌ରେ)
+      if (detector) {
+        try {
+          const faces = await detector.detect(video.current);
+          noFaceStreak = faces.length === 0 ? noFaceStreak + 1 : 0;
+          if (noFaceStreak >= 2) { noFaceStreak = 0; violation("Face missing from camera"); return; }
+        } catch { /* ignore */ }
+      }
+      // 3) ମାଇକ୍ ଶବ୍ଦ / କଥାବାର୍ତ୍ତା ଯାଞ୍ଚ
+      if (analyser && audioData) {
+        analyser.getByteFrequencyData(audioData);
+        let total = 0;
+        for (let i = 0; i < audioData.length; i++) total += audioData[i] ?? 0;
+        const level = total / audioData.length;
+        noiseStreak = level > 55 ? noiseStreak + 1 : 0;
+        if (noiseStreak >= 3) { noiseStreak = 0; violation("Talking or loud sound detected"); }
+      }
+    }, 2500);
+
 
     const visibility = () => { if (document.hidden) violation("Tab switched or browser minimized"); };
     const full = () => { if (!document.fullscreenElement) violation("Fullscreen exited"); };

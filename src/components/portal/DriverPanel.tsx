@@ -43,7 +43,7 @@ export function DriverPanel({ driver }: { driver: DriverInfo; onLogout?: () => v
     }
   });
   const [searchName, setSearchName] = useState("");
-  const [selectedClass, setSelectedClass] = useState(SCHOOL_CLASSES[0] || "ପ୍ରଥମ");
+  const [selectedClass, setSelectedClass] = useState<string>(SCHOOL_CLASSES[0] || "ପ୍ରଥମ");
   const [stopName, setStopName] = useState("");
 
   // ଆଡମିନ୍ ରିସେଟ୍ କଲେ ସ୍ୱତଃ ରିଫ୍ରେସ୍

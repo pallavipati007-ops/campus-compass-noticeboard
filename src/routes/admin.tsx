@@ -270,7 +270,8 @@ function DeviceSessions({ t }: { t: string }) {
   const reset = async (scope: "all" | "student" | "teacher" | "one", subjectId?: string) => {
     if (!confirm("Are you sure? This logs them out.")) return;
     try {
-      await adminResetSessions({ data: { token: t, scope, subjectId } });
+         await adminResetSessions({ data: { token: t, scope, ...(subjectId ? { subjectId } : {}) } });
+      
       qc.invalidateQueries({ queryKey: ["adm-sessions"] });
       toast.success("Device reset");
     } catch (e) { toast.error(errMsg(e)); }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Download, WifiOff, Smartphone, Share2, CheckCircle2 } from "lucide-react";
+import { Bell, Download, WifiOff, Smartphone, Share2, CheckCircle2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLang } from "@/lib/i18n";

@@ -242,61 +242,35 @@ function Home() {
         </ShowcaseSlider>
       </section>
 
-      {/* Notices + birthdays */}
-      <section className="mx-auto mt-20 grid max-w-7xl gap-6 px-4 lg:grid-cols-3">
-        <div className="rounded-3xl border bg-card p-6 shadow-card lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl font-bold">{t("notices")}</h2>
-            <Link to="/notices" className="flex items-center gap-1 text-sm font-semibold text-primary">
-              {t("viewAll")} <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <ul className="mt-4 divide-y">
-            {data.notices.length === 0 && <li className="py-6 text-muted-foreground">{t("noData")}</li>}
-            {data.notices.map((n) => (
-              <li key={n.id} className="py-4">
-                <div className="flex items-start gap-2">
-                  {n.is_pinned && <Pin className="mt-1 h-4 w-4 shrink-0 text-primary" />}
+      {/* Birthdays only — no notices on public home */}
+      {data.birthdays.length > 0 && (
+        <section className="mx-auto mt-20 max-w-7xl px-4">
+          <div className="rounded-3xl border border-gold/40 bg-card p-6 shadow-card">
+            <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
+              <Cake className="h-6 w-6 text-primary" /> {t("birthdays")}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">{c("dob_message")}</p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.birthdays.map((b, i) => (
+                <li key={i} className="flex items-center gap-3">
+                  {b["photo_url_signed"] ? (
+                    <img src={b["photo_url_signed"]} alt="" className="h-11 w-11 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-saffron font-bold text-primary-foreground">
+                      {b.name.slice(0, 1)}
+                    </span>
+                  )}
                   <div>
-                    <div className="font-semibold">{tx(n.title_or, n.title_en)}</div>
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{n.body}</p>
-                    <div className="mt-1 text-xs text-muted-foreground">{new Date(n.created_at).toLocaleDateString("en-IN")}</div>
+                    <div className="font-semibold">{b.name}</div>
+                    <div className="text-xs text-muted-foreground">{b.class_name}</div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="rounded-3xl border border-gold/40 bg-card p-6 shadow-card">
-          <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
-            <Cake className="h-6 w-6 text-primary" /> {t("birthdays")}
-          </h2>
-          {data.birthdays.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">{t("noData")}</p>
-          ) : (
-            <>
-              <p className="mt-2 text-sm text-muted-foreground">{c("dob_message")}</p>
-              <ul className="mt-4 space-y-3">
-                {data.birthdays.map((b, i) => (
-                  <li key={i} className="flex items-center gap-3">
-                    {b["photo_url_signed"] ? (
-                      <img src={b["photo_url_signed"]} alt="" className="h-11 w-11 rounded-full object-cover" />
-                    ) : (
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-saffron font-bold text-primary-foreground">
-                        {b.name.slice(0, 1)}
-                      </span>
-                    )}
-                    <div>
-                      <div className="font-semibold">{b.name}</div>
-                      <div className="text-xs text-muted-foreground">{b.class_name}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </section>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
 
       {/* Teachers */}
       {data.teachers.length > 0 && (

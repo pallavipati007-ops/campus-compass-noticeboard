@@ -26,6 +26,10 @@ const TABLES = {
 
   custom_buttons: { order: "created_at", asc: false, files: [] },
   custom_applications: { order: "created_at", asc: false, files: [] },
+  custom_exam_subjects: { order: "created_at", asc: true, files: [] },
+  custom_exam_marks: { order: "updated_at", asc: false, files: [] },
+  custom_exam_attendance: { order: "updated_at", asc: false, files: [] },
+  
 } as const;
 export type AdminTable = keyof typeof TABLES;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

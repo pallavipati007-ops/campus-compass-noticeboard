@@ -81,14 +81,11 @@ export function CustomButtonManager({ t }: { t: string }) {
   };
 
   const handleSaveButton = async () => {
-    if (!title.trim()) {
-      toast.error("ଦୟାକରି ବଟନ୍‌ର ଶୀର୍ଷକ (Title) ଲେଖନ୍ତୁ।");
+        if (audience !== "external" && !eligibleClasses.length) {
+      toast.error("ସ୍କୁଲ୍ ପିଲାଙ୍କ ପାଇଁ ଅତିକମରେ ଗୋଟିଏ ଶ୍ରେଣୀ ବାଛନ୍ତୁ।");
       return;
-    }
-    if (!eligibleClasses.length) {
-      toast.error("ଅତିକମରେ ଗୋଟିଏ ଅନୁମୋଦିତ ଶ୍ରେଣୀ ବାଛନ୍ତୁ।");
-      return;
-    }
+        }
+    
     setSaving(true);
     try {
       const fieldsConfig = AVAILABLE_FIELDS.filter((f) => selectedFieldKeys.includes(f.key));

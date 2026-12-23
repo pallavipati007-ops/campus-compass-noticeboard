@@ -33,6 +33,7 @@ export function OnlineExamBuilder({ t }: { t: string }) {
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("ଗଣିତ");
   const [duration, setDuration] = useState(30);
+  const [maxUfmAlerts, setMaxUfmAlerts] = useState(2);
   const [selectedClasses, setSelectedClasses] = useState<string[]>(["ଦଶମ"]);
   const [languages, setLanguages] = useState<ExamLang[]>(["or", "en"]);
   const [questionLang, setQuestionLang] = useState<ExamLang>("or");

@@ -168,7 +168,8 @@ type Run = Awaited<ReturnType<typeof startExam>>;
     const probeCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
     let audioCtx: AudioContext | null = null;
     let analyser: AnalyserNode | null = null;
-    let audioData: Uint8Array | null = null;
+    let audioData: Uint8Array<ArrayBuffer> | null = null;
+        
     try {
       const s = stream.current;
       if (s && s.getAudioTracks().length > 0) {

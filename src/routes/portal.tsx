@@ -1,3 +1,4 @@
+import { listPublishedWeeklyNotes } from "@/lib/weekly-notes.functions";
 import { DriverPanel, type DriverInfo } from "@/components/portal/DriverPanel";
 import { SchoolBusTracker } from "@/components/portal/SchoolBusTracker";
 import { CustomButtonSection } from "@/components/CustomButtonSection";
@@ -272,9 +273,9 @@ function Portal() {
           )}
 
                       <div className="mt-8">
-                <WeeklyNotesList notes={[]} />
-              </div>
-          
+                
+          <WeeklyNotesList notes={weeklyNotes.data ?? []} />
+                        
           
           {tab === "profile" && (
             <div className="max-w-2xl">

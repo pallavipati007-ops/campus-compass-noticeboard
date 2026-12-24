@@ -52,7 +52,18 @@ function Portal() {
   const analyse = useServerFn(weakSubjectAnalysis);
   const exams = useQuery({ queryKey: ["my-exams", token], queryFn: () => myExams({ data: { token: token ?? "" } }), enabled: !!token && me?.role === "student" });
   const marks = useQuery({ queryKey: ["my-marks", token], queryFn: () => myMarks({ data: { token: token ?? "" } }), enabled: !!token && me?.role === "student" });
+  const weeklyNotes = useQuery({
+    queryKey: ["weekly-notes", token, me?.className],
+    enabled: Boolean(token && me),
+    queryFn: () =>
+      listPublishedWeeklyNotes({
+        data: { token: token!, className: me?.className || undefined },
+      }),
+  });
   const picked = exams.data?.find((e) => e.id === exam) ?? null;
+
+  const picked = exams.data?.find((e) => e.id === exam) ?? null;
+  
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
   if (!hydrated || meLoading) return <div className="p-12 text-center" role="status">Loading portal…</div>;
@@ -271,10 +282,11 @@ function Portal() {
               {notes && <div className="mt-8 whitespace-pre-wrap leading-relaxed rounded-xl border bg-muted/40 p-4">{notes}</div>}
             </div>
           )}
-
-                      <div className="mt-8">
-                
-          <WeeklyNotesList notes={weeklyNotes.data ?? []} />
+          <div className="mt-8">
+            <WeeklyNotesList notes={weeklyNotes.data ?? []} />
+          </div>
+          
+                      
                         
           
           {tab === "profile" && (

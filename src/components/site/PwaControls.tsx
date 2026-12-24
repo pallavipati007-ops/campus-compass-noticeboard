@@ -1,24 +1,27 @@
 import { useEffect, useState } from "react";
 import { Bell, Download, WifiOff, Smartphone, Share2, CheckCircle2, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLang } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { registerSchoolPwa } from "@/lib/pwa";
 import { subscribeUserToPush } from "@/lib/push";
+import { savePushSubscription } from "@/lib/notifications.functions";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 export function PwaControls() {
-  const { me, offline } = useSession();
+  const { me, token, offline } = useSession();
   const { lang } = useLang();
+  const saveSub = useServerFn(savePushSubscription);
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [help, setHelp] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("unsupported");
   const [dismiss, setDismiss] = useState(false);
-  const [hideBar, setHideBar] = useState(false);
-  
+  const [hideBar, setHideBar] = useState(true);
+
   const L = (or: string, en: string) => (lang === "or" ? or : en);
 
   useEffect(() => {
@@ -27,6 +30,7 @@ export function PwaControls() {
       matchMedia("(display-mode: standalone)").matches ||
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
     setStandalone(isStandalone);
+    setHideBar(localStorage.getItem("ssvm_hide_install_bar") === "1");
 
     if ("Notification" in window) setPermission(Notification.permission);
 
@@ -47,6 +51,14 @@ export function PwaControls() {
     };
   }, []);
 
+  useEffect(() => {
+    const vapidKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
+    if (!me || !token || offline || permission !== "granted" || !vapidKey) return;
+    void subscribeUserToPush(vapidKey)
+      .then((sub) => (sub ? saveSub({ data: { token, subscription: sub } }) : null))
+      .catch(() => {});
+  }, [me, token, offline, permission, saveSub]);
+
   const handleInstallClick = async () => {
     if (install) {
       await install.prompt();
@@ -57,9 +69,26 @@ export function PwaControls() {
     }
   };
 
+  const handleAllowPush = async () => {
+    try {
+      const res = await Notification.requestPermission();
+      setPermission(res);
+      if (res === "granted") {
+        const vapidKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
+        if (vapidKey && token) {
+          const sub = await subscribeUserToPush(vapidKey);
+          if (sub) await saveSub({ data: { token, subscription: sub } });
+        }
+      }
+      setDismiss(true);
+    } catch {
+      setDismiss(true);
+    }
+  };
+
   return (
     <>
-            {!standalone && !hideBar && (
+      {!standalone && !hideBar && (
         <div className="no-print border-b bg-background/95">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5">
             <div className="flex items-center gap-2 text-foreground text-xs sm:text-sm font-semibold">
@@ -88,7 +117,6 @@ export function PwaControls() {
         </div>
       )}
 
-      {/* Offline Status */}
       {offline && (
         <div role="status" className="no-print flex items-center justify-center gap-2 bg-amber-500/20 px-4 py-2 text-sm text-amber-800 font-semibold">
           <WifiOff className="h-4 w-4" />
@@ -96,7 +124,6 @@ export function PwaControls() {
         </div>
       )}
 
-      {/* Install Instructions Dialog (Android / iOS) */}
       <Dialog open={help} onOpenChange={setHelp}>
         <DialogContent className="no-print max-w-md">
           <DialogHeader>
@@ -108,18 +135,16 @@ export function PwaControls() {
               {L("ପ୍ଲେ-ଷ୍ଟୋର୍ ବିନା ସିଧାସଳଖ ଆପଣଙ୍କ ଫୋନ୍ ହୋମ୍ ସ୍କ୍ରିନ୍‌ରେ ସେଭ୍ କରନ୍ତୁ:", "Install directly to your home screen without Play Store:")}
             </DialogDescription>
           </DialogHeader>
-
           <div className="space-y-4 py-2 text-sm">
             <div className="rounded-xl border bg-card p-3 space-y-2">
               <p className="font-bold text-foreground flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Android (Chrome):
               </p>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                ୧. ବ୍ରାଉଜର୍ ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                ୧. ବ୍ରାଉଜର୍‌ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
                 ୨. <strong>“Install app”</strong> କିମ୍ବା <strong>“Add to Home screen”</strong> ବାଛନ୍ତୁ।
               </p>
             </div>
-
             <div className="rounded-xl border bg-card p-3 space-y-2">
               <p className="font-bold text-foreground flex items-center gap-1.5">
                 <Share2 className="h-4 w-4 text-blue-600" /> iPhone / iPad (Safari):
@@ -130,45 +155,23 @@ export function PwaControls() {
               </p>
             </div>
           </div>
-
           <Button onClick={() => setHelp(false)} className="w-full">
             {L("ଠିକ୍ ଅଛି (Got it)", "Got it")}
           </Button>
         </DialogContent>
       </Dialog>
 
-      {/* Notification Permission Prompt */}
       <Dialog open={Boolean(me && permission === "default" && !dismiss)} onOpenChange={(open) => !open && setDismiss(true)}>
         <DialogContent className="no-print max-w-sm">
           <DialogHeader>
             <Bell className="h-8 w-8 text-primary" />
             <DialogTitle>{L("ସ୍କୁଲ୍ ସୂଚନା ଓ ନୋଟିସ୍", "School notifications")}</DialogTitle>
             <DialogDescription>
-              {me?.name} — {L("ପରୀକ୍ଷା, ଫଳାଫଳ, ଛୁଟି ଏବଂ ଜରୁରୀ ସୂଚନା ସିଧାସଳଖ ଫୋନ୍‌ରେ ପାଇବା ପାଇଁ ଅନୁମତି ଦିଅନ୍ତୁ।", "Allow notifications to receive exams, results, and emergency alerts.")}
+              {me?.name} — {L("ପରୀକ୍ଷା, ଫଳାଫଳ, ଛୁଟି, ଫି ରିମାଇଣ୍ଡର୍ ଓ ଅଭିଯୋଗ ଉତ୍ତର ଫୋନ୍‌ରେ ପାଇବା ପାଇଁ ଅନୁମତି ଦିଅନ୍ତୁ।", "Allow notifications for exams, results, fee reminders, and complaint replies.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2 pt-2">
-            <Button
-              className="flex-1"
-                            onClick={async () => {
-                try {
-                  const res = await Notification.requestPermission();
-                  setPermission(res);
-                  if (res === "granted") {
-                    const vapidKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
-                    if (vapidKey) {
-                      const sub = await subscribeUserToPush(vapidKey);
-                      if (sub) {
-                        localStorage.setItem("ssvm_push_subscription", JSON.stringify(sub));
-                      }
-                    }
-                  }
-                } catch {
-                  setDismiss(true);
-                }
-              }}
-
-            >
+            <Button className="flex-1" onClick={handleAllowPush}>
               {L("ଅନୁମତି ଦିଅନ୍ତୁ", "Allow")}
             </Button>
             <Button variant="ghost" onClick={() => setDismiss(true)}>

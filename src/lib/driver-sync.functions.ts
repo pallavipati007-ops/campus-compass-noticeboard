@@ -158,14 +158,17 @@ export const listAvailableStudentsForDriver = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await verifyDriverOrAdmin(data);
     const { data: assigned } = await db().from("driver_students").select("student_id");
-    const taken = new Set((assigned ?? []).map((r) => String(r.student_id)));
-    const { data: students, error } = await db()
-      .from("students")
-      .select("id, name, class_name, roll_no")
-      .order("class_name", { ascending: true });
-    if (error) throw new Error(error.message);
-    return (students ?? []).filter((s) => !taken.has(String(s.id)));
-  });
+    const taken = new Set(
+  ((assigned ?? []) as { student_id: string }[]).map((r) => String(r.student_id)),
+);
+const { data: students, error } = await db()
+  .from("students")
+  .select("id, name, class_name, roll_no")
+  .order("class_name", { ascending: true });
+if (error) throw new Error(error.message);
+return ((students ?? []) as { id: string; name: string; class_name: string; roll_no: string | null }[])
+  .filter((s) => !taken.has(String(s.id)));
+    
 
 export const listMyBusStudents = createServerFn({ method: "POST" })
   .inputValidator((d) => authInput.extend({ driverId: z.string().optional() }).parse(d))
@@ -181,14 +184,22 @@ export const listMyBusStudents = createServerFn({ method: "POST" })
     return (rows ?? []).map((r) => {
       const s = r.students as unknown as { id: string; name: string; class_name: string; roll_no: string | null } | null;
       return {
-        studentId: r.student_id,
-        name: s?.name || "—",
-        className: s?.class_name || "—",
-        rollNo: s?.roll_no || "",
-        stopName: r.stop_name || "ସ୍କୁଲ୍ ମୁଖ୍ୟ ଫାଟକ",
-      };
-    });
-  });
+        type BusStudentRow = {
+  student_id: string;
+  stop_name: string | null;
+  students: unknown;
+};
+return ((rows ?? []) as BusStudentRow[]).map((r) => {
+  const s = r.students as { id: string; name: string; class_name: string; roll_no: string | null } | null;
+  return {
+    studentId: r.student_id,
+    name: s?.name || "—",
+    className: s?.class_name || "—",
+    rollNo: s?.roll_no || "",
+    stopName: r.stop_name || "ସ୍କୁଲ୍ ମୁଖ୍ୟ ଫାଟକ",
+  };
+});
+});
 
 export const assignStudentToBus = createServerFn({ method: "POST" })
   .inputValidator((d) =>

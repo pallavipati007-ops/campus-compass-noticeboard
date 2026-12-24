@@ -64,6 +64,7 @@ export function Header() {
               <Smartphone className="h-4 w-4" /> <span className="hidden sm:inline">{lang === "or" ? "ଆପ୍ ଡାଉନଲୋଡ୍" : "Get App"}</span>
             </a>
           )}
+          {hydrated && me && <NotificationBell />}
           {!hydrated ? null : me ? (
             <Link to="/portal" className="flex items-center gap-2 rounded-full bg-royal-foreground/10 py-1 pl-1 pr-3 transition hover:bg-royal-foreground/20">
               {me.photo ? (

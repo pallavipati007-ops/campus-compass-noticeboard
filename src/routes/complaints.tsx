@@ -57,7 +57,11 @@ function ComplaintsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return toast.error("ଦୟାକରି ଆପଣଙ୍କ ଅଭିଯୋଗ ଲେଖନ୍ତୁ");
+    if (!message.trim()) {
+  toast.error("ଦୟାକରି ଆପଣଙ୍କ ଅଭିଯୋଗ ଲେଖନ୍ତୁ");
+  return;
+    }
+    
     setSubmitting(true);
     try {
       const finalName = isAnonymous ? "ଗୋପନୀୟ (Anonymous)" : (name || me?.name || "Student");

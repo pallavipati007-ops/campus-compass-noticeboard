@@ -150,25 +150,63 @@ export const submitComplaint = createServerFn({ method: "POST" })
     const s = await getSession(data.token);
     let role = "guest";
     let name = (data.name ?? "").slice(0, 120);
+    let phone = (data.phone ?? "").slice(0, 20);
+    let studentId: string | null = null;
+    let teacherId: string | null = null;
+
     if (s?.role === "student") {
       role = "student";
-      const { data: st } = await db().from("students").select("name").eq("id", s.subject_id).maybeSingle();
+      studentId = s.subject_id;
+      const { data: st } = await db().from("students").select("name,phone").eq("id", s.subject_id).maybeSingle();
       name = st?.name ?? name;
+      phone = st?.phone ?? phone;
     } else if (s?.role === "teacher") {
       role = "teacher";
-      const { data: t } = await db().from("teachers").select("name").eq("id", s.subject_id).maybeSingle();
+      teacherId = s.subject_id;
+      const { data: t } = await db().from("teachers").select("name,phone").eq("id", s.subject_id).maybeSingle();
       name = t?.name ?? name;
+      phone = t?.phone ?? phone;
     }
+
+    const refCode = `SSVM-G${Math.floor(100000 + Math.random() * 900000)}`;
     const { error } = await db().from("complaints").insert({
       from_role: role,
       from_name: name,
-      from_phone: (data.phone ?? "").slice(0, 20),
+      from_phone: phone,
+      student_id: studentId,
+      teacher_id: teacherId,
+      ref_code: refCode,
       subject: (data.subject ?? "").slice(0, 200),
       message: data.message.trim(),
+      status: "open",
     });
     if (error) throw new Error("Could not submit complaint");
-    return { ok: true };
+    return { ok: true, refCode };
   });
+
+export const getMyComplaints = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string }) => d)
+  .handler(async ({ data }) => {
+    const s = await getSession(data.token);
+    if (!s || (s.role !== "student" && s.role !== "teacher")) return [];
+    const col = s.role === "student" ? "student_id" : "teacher_id";
+    const { data: rows } = await db()
+      .from("complaints")
+      .select("id,ref_code,subject,message,status,reply,created_at")
+      .eq(col, s.subject_id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    return (rows ?? []) as {
+      id: string;
+      ref_code: string | null;
+      subject: string;
+      message: string;
+      status: string;
+      reply: string | null;
+      created_at: string;
+    }[];
+  });
+
 
 /** First-launch setup: save the 6 Vidya AI keys, protected by the admin password. */
 export const setupAiKeys = createServerFn({ method: "POST" })

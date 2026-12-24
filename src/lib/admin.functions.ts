@@ -121,6 +121,20 @@ export const adminSave = createServerFn({ method: "POST" })
     if (!row[pk] && pk === "id") delete row["id"];
     const { data: saved, error } = await db().from(data.table).upsert(row, { onConflict: pk }).select().maybeSingle();
     if (error) throw new Error(error.message);
+        if (data.table === "complaints" && saved && (row["reply"] || row["status"] === "resolved")) {
+      const sId = (saved as Row)["student_id"] as string | null;
+      const tId = (saved as Row)["teacher_id"] as string | null;
+      if (sId || tId) {
+        await db().from("user_notifications").insert({
+          student_id: sId ?? null,
+          teacher_id: tId ?? null,
+          title: `ଅଭିଯୋଗର ଉତ୍ତର (${(saved as Row)["ref_code"] || "Grievance"})`,
+          body: String((saved as Row)["reply"] || "ଆପଣଙ୍କ ଅଭିଯୋଗର ସମାଧାନ କରାଯାଇଛି।").slice(0, 500),
+          target_path: "/complaints",
+        });
+      }
+    }
+
     const { password_hash, ...rest } = (saved ?? {}) as Row;
     void password_hash;
     return rest;

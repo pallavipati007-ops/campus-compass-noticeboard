@@ -1,3 +1,4 @@
+import { NotificationBell } from "./NotificationBell";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X, LogIn, Languages, Smartphone } from "lucide-react";

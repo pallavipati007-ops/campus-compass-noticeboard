@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db, getSession, requireRole } from "./core.server";
 import { vidyaAI } from "./vidya-ai.server";
+import { notifyOwner } from "./push.server";
 
 export type WeeklyNoteRow = {
   id: string;
@@ -73,5 +74,35 @@ export const adminGenerateWeeklyNote = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
+        if (data.publishNow) {
+      const { data: sts } = await db()
+        .from("students")
+        .select("id")
+        .eq("class_name", data.className);
+      await Promise.allSettled(
+        ((sts ?? []) as { id: string }[]).map((st) =>
+          notifyOwner({
+            role: "student",
+            id: st.id,
+            title: `ନୂଆ ସାପ୍ତାହିକ ନୋଟ୍ସ — ${data.subject}`,
+            body: `${data.className}: ${data.topic} (${data.weekLabel})`,
+            targetPath: "/portal",
+          }),
+        ),
+      );
+    }
+
     return row as WeeklyNoteRow;
   });
+export const adminDeleteWeeklyNote = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; id: string }) =>
+    z.object({ token: z.string().min(10), id: z.string().min(1) }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin"]);
+    const { error } = await db().from("weekly_notes").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+  
+

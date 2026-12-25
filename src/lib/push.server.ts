@@ -30,7 +30,10 @@ function encodeJsonB64url(obj: Record<string, unknown>): string {
   return bytesToB64url(new TextEncoder().encode(JSON.stringify(obj)));
 }
 
-async function hmacSha256(keyBytes: Uint8Array<ArrayBuffer>, data: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+async function hmacSha256(
+  keyBytes: Uint8Array<ArrayBuffer>,
+  data: Uint8Array<ArrayBuffer>,
+): Promise<Uint8Array<ArrayBuffer>> {
   const key = await crypto.subtle.importKey(
     "raw",
     keyBytes,
@@ -53,7 +56,6 @@ async function hkdfSingleBlock(
   return new Uint8Array(t1.buffer.slice(0, length));
 }
 
-// RFC 8291 (aes128gcm) Web Push payload encryption using Web Crypto only
 async function encryptWebPushPayload(
   payload: { title: string; body: string; url?: string },
   p256dh: string,
@@ -97,13 +99,7 @@ async function encryptWebPushPayload(
   const cek = await hkdfSingleBlock(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdfSingleBlock(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
 
-  const contentKey = await crypto.subtle.importKey(
-    "raw",
-    cek,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt"],
-  );
+  const contentKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
   const padded = concatBytes(plaintext, new Uint8Array([2]));
   const ciphertext = new Uint8Array(
     await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, contentKey, padded),

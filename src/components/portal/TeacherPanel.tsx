@@ -148,7 +148,8 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
             {exams.data?.map(e => <option value={e.id} key={e.id}>{e.title} · {(e.class_names?.length ? e.class_names : [e.class_name]).join(", ")}</option>)}
           </select>
           {selected && (
-            <div tabclassName="border p-4 rounded-xl">
+                        <div className="border p-4 rounded-xl">
+                          
               <p className="flex items-center gap-2 font-semibold"><Languages /> Question paper languages</p>
               <p className="my-2 text-sm text-muted-foreground">Written in {fromIso(selected.opens_at) ? `opens ${fromIso(selected.opens_at)}, closes ${fromIso(selected.closes_at)}` : "no time window"} · offered: {selected.languages.map(examLangLabel).join(", ")}</p>
               <div className="flex flex-wrap gap-2">{selected.languages.filter(k => k !== "or").map(k => <Button key={k} type="button" size="sm" variant="outline" disabled={busy} onClick={() => void action(async () => { await translate({ data: { token, examId: selected.id, to: k as ExamLang } }); })}>Write in {examLangLabel(k)}</Button>)}</div>

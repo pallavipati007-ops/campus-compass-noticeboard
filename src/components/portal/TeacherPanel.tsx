@@ -16,7 +16,7 @@ const blank = (): OcrQuestion => ({ question: "", options: ["", "", "", ""], cor
 const toIso = (value: string) => (value ? new Date(value).toISOString() : null);
 const fromIso = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 16) : "");
 
-export function TeacherPanel({ token }: { token: string }) {
+export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶିକ୍ଷୟିତ୍ରୀ" }: { token: string; teacherName?: string }) {
   const [tab, setTab] = useState("attendance");
   const [className, setClass] = useState("");
   const [subject, setSubject] = useState("");
@@ -66,7 +66,7 @@ export function TeacherPanel({ token }: { token: string }) {
           ["exam", "Create exam (ନୂଆ ପରୀକ୍ଷା)"],
           ["roster", "Class roster (ଛାତ୍ର ତାଲିକା)"],
           ["results", "Exam results (ଫଳାଫଳ)"],
-          ["notice", "Notice / homework (ଗୃହକାର୍ଯ୍ୟ)"],
+          ["notice", "Notice (ବିଜ୍ଞପ୍ତି)"],
           ["staff_chat", "Staff Chat (ଶିକ୍ଷକ ଆଲୋଚନା)"],
         ].map(([id, label]) => (
           <Button key={id} variant={tab === id ? "default" : "outline"} onClick={() => setTab(id ?? "attendance")}>

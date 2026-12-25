@@ -1,109 +1,108 @@
-
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, Send, Trash2, User, ShieldCheck, Sparkles } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MessageSquare, Send, Trash2, User, ShieldCheck, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { playNotificationSound } from "@/lib/sound";
-
-interface ChatMessage {
-  id: string;
-  senderName: string;
-  senderRole: "admin" | "teacher";
-  text: string;
-  time: string;
-}
-
-const STORAGE_KEY = "ssvm_staff_group_messages";
+import { errMsg } from "@/lib/files";
+import {
+  getStaffChatMessages,
+  sendStaffChatMessage,
+  clearStaffChatMessages,
+} from "@/lib/staff-chat.functions";
 
 export function StaffChat({
+  token,
   userName = "ଆଚାର୍ଯ୍ୟ / ଆଚାର୍ଯ୍ୟା",
   role = "teacher",
 }: {
+  token: string;
   userName?: string;
   role?: "admin" | "teacher";
 }) {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [
-      {
-        id: "m1",
-        senderName: "ପ୍ରଧାନ ଆଚାର୍ଯ୍ୟ (Admin)",
-        senderRole: "admin",
-        text: "ସମସ୍ତ ଶିକ୍ଷକ–ଶିକ୍ଷୟିତ୍ରୀଙ୍କୁ ସ୍ୱାଗତ। ଏଠାରେ ଆମେ ସ୍କୁଲ୍ ପରୀକ୍ଷା ଓ ଶିକ୍ଷା ସମ୍ବନ୍ଧୀୟ ଆଲୋଚନା କରିପାରିବା।",
-        time: "ସକାଳ ୦୮:୩୦",
-      },
-    ];
+  const qc = useQueryClient();
+  const [inputText, setInputText] = useState("");
+  const [sending, setSending] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const chat = useQuery({
+    queryKey: ["staff-chat", token],
+    enabled: Boolean(token),
+    refetchInterval: 8000,
+    queryFn: () => getStaffChatMessages({ data: { token } }),
   });
 
-  const [inputText, setInputText] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const messages = chat.data ?? [];
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages.length]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = inputText.trim();
-    if (!clean) return;
-
-    const newMsg: ChatMessage = {
-      id: "msg_" + Date.now(),
-      senderName: userName,
-      senderRole: role,
-      text: clean,
-      time: new Date().toLocaleTimeString("or-IN", { hour: "2-digit", minute: "2-digit" }),
-    };
-
-    // ସର୍ବାଧିକ ୪୦ଟି ମେସେଜ୍ ରଖିବ (ଅତିରିକ୍ତ ଡାଟା କଟିଯିବ, Storage Safe)
-    const updated = [...messages.slice(-39), newMsg];
-    setMessages(updated);
-    setInputText("");
-
+    if (!clean || !token) return;
+    setSending(true);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {}
-
-    playNotificationSound();
-    toast.success("ମେସେଜ୍ ପଠାଗଲା!");
-  };
-
-  const handleClear = () => {
-    if (confirm("ଆପଣ ସମସ୍ତ ପୁରୁଣା ଚାଟ୍ ଡିଲିଟ୍ କରି ଷ୍ଟୋରେଜ୍ ସଫା କରିବାକୁ ଚାହୁଁଛନ୍ତି କି?")) {
-      setMessages([]);
-      localStorage.removeItem(STORAGE_KEY);
-      toast.info("ଚାଟ୍ ଇତିହାସ ସଫା ହେଲା ଏବଂ ଷ୍ଟୋରେଜ୍ ଖାଲି ହେଲା।");
+      const updated = await sendStaffChatMessage({ data: { token, text: clean } });
+      qc.setQueryData(["staff-chat", token], updated);
+      setInputText("");
+      playNotificationSound();
+      toast.success("ମେସେଜ୍ ପଠାଗଲା!");
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setSending(false);
     }
   };
+
+  const handleClear = async () => {
+    if (!confirm("ଆପଣ ସମସ୍ତ ପୁରୁଣା ଚାଟ୍ ଡିଲିଟ୍ କରିବାକୁ ଚାହୁଁଛନ୍ତି କି?")) return;
+    try {
+      await clearStaffChatMessages({ data: { token } });
+      qc.setQueryData(["staff-chat", token], []);
+      toast.info("ଚାଟ୍ ଇତିହାସ ସଫା ହେଲା।");
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
   return (
     <Card className="border-2 border-primary/20 shadow-lg">
-      <CardHeader className="bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-blue-600/10 pb-4">
+      <CardHeader className="pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-primary p-2.5 text-primary-foreground shadow-md">
               <MessageSquare className="h-6 w-6" />
             </div>
             <div>
-              <CardTitle className="text-xl font-bold">ଶିକ୍ଷକ ଗ୍ରୁପ୍ ଆଲୋଚନା (Staff Discussion Room)</CardTitle>
-              <p className="text-xs text-muted-foreground">ଆଡମିନ୍ ଓ ଶିକ୍ଷକମାନଙ୍କ ଆଭ୍ୟନ୍ତରୀଣ ବାର୍ତ୍ତାଳାପ · Zero Storage Safe</p>
+              <CardTitle className="text-xl font-bold">ଶିକ୍ଷକ ଗ୍ରୁପ୍ ଆଲୋଚନା (Staff Chat)</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                {userName} · ଅସଲ ଡାଟାବେସ୍ ସିଙ୍କ୍ · ସର୍ବାଧିକ ୪୦ଟି ମେସେଜ୍
+              </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={handleClear} className="text-xs text-destructive hover:bg-destructive/10 gap-1.5">
-            <Trash2 className="h-3.5 w-3.5" /> ଚାଟ୍ ସଫା କରନ୍ତୁ
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => chat.refetch()} className="text-xs gap-1">
+              <RefreshCw className="h-3.5 w-3.5" /> ରିଫ୍ରେସ୍
+            </Button>
+            {role === "admin" && (
+              <Button variant="outline" size="sm" onClick={handleClear} className="text-xs text-destructive gap-1.5">
+                <Trash2 className="h-3.5 w-3.5" /> ଚାଟ୍ ସଫା କରନ୍ତୁ
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4 pt-4">
-        {/* Messages List */}
+      <CardContent className="space-y-4 pt-2">
         <div className="h-80 overflow-y-auto space-y-3 rounded-2xl border bg-muted/20 p-4">
-          {messages.length === 0 ? (
+          {chat.isPending ? (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">ଲୋଡ୍ ହେଉଛି...</div>
+          ) : messages.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               କୌଣସି ପୁରୁଣା ମେସେଜ୍ ନାହିଁ। ନୂଆ ଆଲୋଚନା ଆରମ୍ଭ କରନ୍ତୁ।
             </div>
@@ -132,15 +131,15 @@ export function StaffChat({
           <div ref={endRef} />
         </div>
 
-        {/* Input Bar */}
         <form onSubmit={handleSend} className="flex gap-2">
           <Input
             placeholder="ଏଠାରେ ଆପଣଙ୍କ ବାର୍ତ୍ତା ଲେଖନ୍ତୁ..."
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
+            maxLength={800}
             className="flex-1"
           />
-          <Button type="submit" disabled={!inputText.trim()} className="gap-2 font-bold">
+          <Button type="submit" disabled={sending || !inputText.trim()} className="gap-2 font-bold">
             <Send className="h-4 w-4" /> ପଠାନ୍ତୁ
           </Button>
         </form>

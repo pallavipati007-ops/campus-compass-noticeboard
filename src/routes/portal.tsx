@@ -351,17 +351,18 @@ function Portal() {
       </label>
 
       {exam && (
-        <ExamRoom
+                <ExamRoom
           token={token}
           examId={exam}
           languages={picked?.languages ?? []}
+          maxViolations={picked?.max_ufm_alerts ?? 2}
           onClose={() => {
             setExam(null);
             qc.invalidateQueries({ queryKey: ["my-exams"] });
             qc.invalidateQueries({ queryKey: ["my-marks"] });
           }}
         />
-      )}
+       )}
     </div>
   );
 }

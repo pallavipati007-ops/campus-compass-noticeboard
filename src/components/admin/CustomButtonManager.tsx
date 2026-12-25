@@ -341,6 +341,21 @@ export function CustomButtonManager({ t }: { t: string }) {
               <div><Label className="text-xs font-bold">ପରୀକ୍ଷା ତାରିଖ</Label><Input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></div>
               <div><Label className="text-xs font-bold">ଆବେଦନ ଶେଷ ତାରିଖ</Label><Input type="date" value={lastDate} onChange={(e) => setLastDate(e.target.value)} /></div>
               <div className="sm:col-span-2"><Label className="text-xs font-bold">ସ୍ଥାନ (Venue)</Label><Input value={venue} onChange={(e) => setVenue(e.target.value)} /></div>
+                         <div className="sm:col-span-2">
+                <Label className="text-xs font-bold">ସ୍ଥାନ (Venue)</Label>
+                <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
+              </div>
+              <div className="sm:col-span-2">
+                <Label className="text-xs font-bold">ନିୟମାବଳୀ (Terms &amp; Conditions)</Label>
+                <textarea
+                  rows={3}
+                  className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-xs"
+                  placeholder="ଏହି ଫର୍ମ / ପରୀକ୍ଷାର ନିୟମାବଳୀ ଏଠାରେ ଲେଖନ୍ତୁ..."
+                  value={terms}
+                  onChange={(e) => setTerms(e.target.value)}
+                />
+              </div>
+
             </div>
             {audience !== "external" && (
               <div className="rounded-lg border bg-muted/20 p-3 space-y-2">

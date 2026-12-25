@@ -1,7 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { db, getSession, requireRole } from "./core.server";
-import { notifyOwner } from "./push.server";
 
 const subSchema = z.object({
   token: z.string().min(10),
@@ -15,9 +13,14 @@ const subSchema = z.object({
   }),
 });
 
+export const getVapidPublicKey = createServerFn({ method: "GET" }).handler(async () => {
+  return { publicKey: process.env["VAPID_PUBLIC_KEY"]?.trim() ?? "" };
+});
+
 export const savePushSubscription = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => subSchema.parse(d))
   .handler(async ({ data }) => {
+    const { db, getSession } = await import("./core.server");
     const sess = await getSession(data.token);
     if (!sess) throw new Error("Login required");
     const ownerId = sess.subject_id || "admin";
@@ -45,6 +48,7 @@ export const savePushSubscription = createServerFn({ method: "POST" })
 export const getMyNotifications = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string }) => z.object({ token: z.string().min(10) }).parse(d))
   .handler(async ({ data }) => {
+    const { db, getSession } = await import("./core.server");
     const sess = await getSession(data.token);
     if (!sess || !sess.subject_id) return [];
     const col = sess.role === "teacher" ? "teacher_id" : "student_id";
@@ -68,6 +72,7 @@ export const getMyNotifications = createServerFn({ method: "POST" })
 export const markNotificationsRead = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string }) => z.object({ token: z.string().min(10) }).parse(d))
   .handler(async ({ data }) => {
+    const { db, getSession } = await import("./core.server");
     const sess = await getSession(data.token);
     if (!sess || !sess.subject_id) return { ok: false };
     const col = sess.role === "teacher" ? "teacher_id" : "student_id";
@@ -83,6 +88,7 @@ export const markNotificationsRead = createServerFn({ method: "POST" })
 export const adminGetFeeReminderSettings = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string }) => z.object({ token: z.string().min(10) }).parse(d))
   .handler(async ({ data }) => {
+    const { db, requireRole } = await import("./core.server");
     await requireRole(data.token, ["admin"]);
     const { data: row } = await db()
       .from("fee_rules")
@@ -104,6 +110,7 @@ export const adminSaveFeeReminderSettings = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
+    const { db, requireRole } = await import("./core.server");
     await requireRole(data.token, ["admin"]);
     const { error } = await db().from("fee_rules").upsert(
       {
@@ -118,6 +125,8 @@ export const adminSaveFeeReminderSettings = createServerFn({ method: "POST" })
   });
 
 export async function runMonthlyFeeReminders(customTitle?: string, customBody?: string) {
+  const { db } = await import("./core.server");
+  const { notifyOwner } = await import("./push.server");
   const { data: students } = await db().from("students").select("id");
   const title = customTitle || "ମାସିକ ଫି ରିମାଇଣ୍ଡର୍ (Fee Reminder)";
   const body =
@@ -137,6 +146,7 @@ export async function runMonthlyFeeReminders(customTitle?: string, customBody?: 
 export const adminSendFeeReminders = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string }) => z.object({ token: z.string().min(10) }).parse(d))
   .handler(async ({ data }) => {
+    const { requireRole } = await import("./core.server");
     await requireRole(data.token, ["admin"]);
     return runMonthlyFeeReminders();
   });

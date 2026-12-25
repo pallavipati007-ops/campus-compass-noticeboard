@@ -105,4 +105,16 @@ export const adminDeleteWeeklyNote = createServerFn({ method: "POST" })
     return { ok: true };
   });
   
+export const adminListWeeklyNotes = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string }) => z.object({ token: z.string().min(10) }).parse(d))
+  .handler(async ({ data }) => {
+    await requireRole(data.token, ["admin", "teacher"]);
+    const { data: rows, error } = await db()
+      .from("weekly_notes")
+      .select("id, title, subject, class_name, week_label, content_md, status, published_at")
+      .order("published_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as WeeklyNoteRow[];
+  });
 

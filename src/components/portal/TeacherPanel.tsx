@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { staffClasses, staffStudents, staffSaveMarks, staffCreateExam, staffExams, staffNotice, staffResults, staffTranslateQuestions, ocrScan, type OcrQuestion } from "@/lib/staff.functions";
 import { compressImage, errMsg } from "@/lib/files";
+import { getTeacherLeaves, applyTeacherLeave } from "@/lib/teacher-leave.functions";
 import { EXAM_LANGUAGES, examLangLabel, parsePastedQuestions, type ExamLang } from "@/lib/portal-rules";
 
 const blank = (): OcrQuestion => ({ question: "", options: ["", "", "", ""], correct_index: 0, diagram_note: "" });
@@ -33,6 +34,11 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
   const [questionLang, setQuestionLang] = useState<ExamLang>("or");
   const [opensAt, setOpens] = useState("");
   const [closesAt, setCloses] = useState("");
+  const [leaveFrom, setLeaveFrom] = useState("");
+  const [leaveTo, setLeaveTo] = useState("");
+  const [leaveReason, setLeaveReason] = useState("");
+  const leaves = useQuery({ queryKey: ["teacher-leaves", token], queryFn: () => getTeacherLeaves({ data: { token } }), enabled: tab === "leave" });
+  const sendLeave = useServerFn(applyTeacherLeave);
   const [paste, setPaste] = useState("");
   const qc = useQueryClient();
   const save = useServerFn(staffSaveMarks);
@@ -63,6 +69,7 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
         {[
           ["attendance", "Daily Attendance (ହାଜିରା)"],
           ["marks", "School marks (ମାର୍କ ଏଣ୍ଟ୍ରି)"],
+          ["leave", "Leave (ଛୁଟି ଆବେଦନ)"],
           ["exam", "Create exam (ନୂଆ ପରୀକ୍ଷା)"],
           ["roster", "Class roster (ଛାତ୍ର ତାଲିକା)"],
           ["results", "Exam results (ଫଳାଫଳ)"],
@@ -87,8 +94,9 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
 
       {classes.error && <p role="alert" className="text-destructive">Could not load classes.</p>}
 
-      {tab === "marks" && (
-        <form className="space-y-5" onSubmit={e => { e.preventDefault(); const rows = (students.data ?? []).filter(s => marks[s.id]?.trim()).map(s => ({ studentId: s.id, obtained: Number(marks[s.id]) })); void action(() => save({ data: { token, examName: title, subject, maxMarks: full, rows } })); }}>
+            {tab === "marks" && (
+        <form className="space-y-5" onSubmit={e => { e.preventDefault(); const rows = (students.data ?? []).filter(s => marks[s.id]?.trim()).map(s => ({ studentId: s.id, obtained: Number(marks[s.id]) })); if (!rows.length) { toast.error("ଅତିକମରେ ଜଣେ ଛାତ୍ରଙ୍କର ମାର୍କ ଦିଅନ୍ତୁ।"); return; } void action(() => save({ data: { token, examName: title, subject, maxMarks: full, rows } })); }}>
+          
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="font-semibold text-sm">Exam name<Input required value={title} onChange={e => setTitle(e.target.value)} /></label>
             <label className="font-semibold text-sm">Subject<Input required value={subject} onChange={e => setSubject(e.target.value)} /></label>
@@ -148,6 +156,29 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
           )}
           {results.data?.map(r => <div key={r.id} className="border-b py-4"><b>Rank {r.rank}</b> · <b>{r.students?.name}</b> · {r.score}/{r.total}<p className="text-sm text-muted-foreground">{r.status} {r.violation && `· ${r.violation}`}</p></div>)}
           {examId && !results.isPending && !results.data?.length && <p className="py-6 text-muted-foreground">No submissions yet.</p>}
+        </div>
+      )}
+
+            {tab === "leave" && (
+        <div className="space-y-6 max-w-2xl">
+          <form className="space-y-3 rounded-xl border p-4" onSubmit={e => { e.preventDefault(); void action(async () => { await sendLeave({ data: { token, fromDate: leaveFrom, toDate: leaveTo, reason: leaveReason } }); setLeaveFrom(""); setLeaveTo(""); setLeaveReason(""); qc.invalidateQueries({ queryKey: ["teacher-leaves"] }); }); }}>
+            <h3 className="font-bold">ନୂଆ ଛୁଟି ଆବେଦନ</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">ଆରମ୍ଭ ତାରିଖ<Input type="date" required value={leaveFrom} onChange={e => setLeaveFrom(e.target.value)} /></label>
+              <label className="text-sm font-semibold">ଶେଷ ତାରିଖ<Input type="date" required value={leaveTo} onChange={e => setLeaveTo(e.target.value)} /></label>
+            </div>
+            <label className="block text-sm font-semibold">କାରଣ<Textarea required value={leaveReason} onChange={e => setLeaveReason(e.target.value)} /></label>
+            <Button disabled={busy} type="submit">ଆବେଦନ ପଠାନ୍ତୁ</Button>
+          </form>
+          <div className="space-y-2">
+            {(leaves.data ?? []).map(lv => (
+              <div key={lv.id} className="rounded-lg border p-3 text-sm flex flex-wrap justify-between gap-2">
+                <div><b>{lv.fromDate} → {lv.toDate}</b><p className="text-muted-foreground">{lv.reason}</p></div>
+                <span className="font-semibold">{lv.status}</span>
+              </div>
+            ))}
+            {!leaves.isPending && !(leaves.data?.length) && <p className="text-sm text-muted-foreground">କୌଣସି ଛୁଟି ଆବେଦନ ନାହିଁ।</p>}
+          </div>
         </div>
       )}
 

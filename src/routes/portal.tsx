@@ -43,6 +43,7 @@ function Portal() {
   });
 
   const [tab, setTab] = useState("exams");
+  const [portalMode, setPortalMode] = useState<"account" | "driver">("account");
   const [exam, setExam] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,31 +53,44 @@ function Portal() {
   const analyse = useServerFn(weakSubjectAnalysis);
   const exams = useQuery({ queryKey: ["my-exams", token], queryFn: () => myExams({ data: { token: token ?? "" } }), enabled: !!token && me?.role === "student" });
   const marks = useQuery({ queryKey: ["my-marks", token], queryFn: () => myMarks({ data: { token: token ?? "" } }), enabled: !!token && me?.role === "student" });
-  const weeklyNotes = useQuery({
+  
+    const weeklyNotes = useQuery({
     queryKey: ["weekly-notes", token, me?.className],
     enabled: Boolean(token && me),
     queryFn: () =>
       listPublishedWeeklyNotes({
-        data: { token: token!, className: me?.className || undefined },
+        data: {
+          token: token!,
+          ...(me?.className ? { className: me.className } : {}),
+        },
       }),
   });
-  const picked = exams.data?.find((e) => e.id === exam) ?? null;
-
   const picked = exams.data?.find((e) => e.id === exam) ?? null;
   
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
   if (!hydrated || meLoading) return <div className="p-12 text-center" role="status">Loading portal…</div>;
 
-    // କେବଳ ଛାତ୍ର ବା ଶିକ୍ଷକ ଲଗ୍‌ଇନ୍ ନଥିଲେ ଡ୍ରାଇଭର୍ ପ୍ୟାନେଲ୍ ଆସିବ
-  if (!me && driverSession) {
+  
+    if (driverSession && (!me || portalMode === "driver")) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8">
-        <DriverPanel driver={driverSession} onLogout={() => setDriverSession(null)} />
+      <div className="mx-auto max-w-7xl px-4 py-8 space-y-4">
+        {me && (
+          <Button variant="outline" size="sm" onClick={() => setPortalMode("account")}>
+            ← {L("ମୋ ଆକାଉଣ୍ଟକୁ ଫେରନ୍ତୁ", "Back to my account")}
+          </Button>
+        )}
+        <DriverPanel
+          driver={driverSession}
+          onLogout={() => {
+            setDriverSession(null);
+            setPortalMode("account");
+          }}
+        />
       </div>
     );
   }
-  
+
 
   // ଲଗ୍‌ଇନ୍ ନଥିଲେ
   if (!me || !token) {
@@ -88,7 +102,15 @@ function Portal() {
       </div>
     );
   }
-
+        </div>
+        {driverSession && (
+          <Button variant="outline" size="sm" onClick={() => setPortalMode("driver")}>
+            <Bus className="mr-1.5 h-4 w-4" />
+            {L("ଡ୍ରାଇଭର୍ ପ୍ୟାନେଲ୍", "Driver Panel")}
+          </Button>
+        )}
+      </header>
+      
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-6">

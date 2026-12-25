@@ -102,18 +102,11 @@ function Portal() {
       </div>
     );
   }
-        </div>
-        {driverSession && (
-          <Button variant="outline" size="sm" onClick={() => setPortalMode("driver")}>
-            <Bus className="mr-1.5 h-4 w-4" />
-            {L("ଡ୍ରାଇଭର୍ ପ୍ୟାନେଲ୍", "Driver Panel")}
-          </Button>
-        )}
-      </header>
+        
       
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
+            <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
         <div className="flex min-w-0 items-center gap-4">
           {me.photo ? (
             <img src={me.photo} alt={me.name} className="h-16 w-16 rounded-full object-cover" />
@@ -125,7 +118,14 @@ function Portal() {
             <p className="text-muted-foreground">{me.className || me.designation} · {me.role}</p>
           </div>
         </div>
+        {driverSession && (
+          <Button variant="outline" size="sm" onClick={() => setPortalMode("driver")}>
+            <Bus className="mr-1.5 h-4 w-4" />
+            {L("ଡ୍ରାଇଭର୍ ପ୍ୟାନେଲ୍", "Driver Panel")}
+          </Button>
+        )}
       </header>
+
 
       {/* କଷ୍ଟମ୍ ଇଭେଣ୍ଟ ବଟନ୍ ସେକ୍ସନ୍ */}
       <div className="mb-8">

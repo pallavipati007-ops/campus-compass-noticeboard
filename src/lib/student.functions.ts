@@ -27,7 +27,9 @@ async function studentFrom(token: string) {
 type ExamRow = {
   id: string; title: string; subject: string; mode: string; duration_min: number;
   class_name: string; class_names: string[]; languages: string[]; opens_at: string | null; closes_at: string | null;
+  max_ufm_alerts?: number;
 };
+
 type AttemptRow = { exam_id: string; score: number; total: number; status: string; submitted_at: string };
 
 export const myExams = createServerFn({ method: "POST" })

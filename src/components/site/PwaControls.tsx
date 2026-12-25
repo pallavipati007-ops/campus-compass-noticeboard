@@ -139,13 +139,22 @@ export function PwaControls() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 text-sm">
-            <div className="rounded-xl border bg-card p-3 space-y-2">
+           <div className="rounded-xl border bg-card p-3 space-y-2">
               <p className="font-bold text-foreground flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Android (Chrome):
               </p>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                ୧. ବ୍ରାଉଜର୍‌ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
-                ୨. <strong>“Install app”</strong> କିମ୍ବା <strong>“Add to Home screen”</strong> ବାଛନ୍ତୁ।
+                {lang === "or" ? (
+                  <>
+                    ୧. ବ୍ରାଉଜର୍‌ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                    ୨. <strong>“Install app”</strong> କିମ୍ବା <strong>“Add to Home screen”</strong> ବାଛନ୍ତୁ।
+                  </>
+                ) : (
+                  <>
+                    1. Tap the <strong>three dots (⋮)</strong> in the top-right corner of Chrome.<br />
+                    2. Choose <strong>“Install app”</strong> or <strong>“Add to Home screen”</strong>.
+                  </>
+                )}
               </p>
             </div>
             <div className="rounded-xl border bg-card p-3 space-y-2">
@@ -153,11 +162,20 @@ export function PwaControls() {
                 <Share2 className="h-4 w-4 text-blue-600" /> iPhone / iPad (Safari):
               </p>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                ୧. ତଳେ ଥିବା <strong>Share ବଟନ୍ (<Share2 className="inline h-3 w-3" />)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
-                ୨. ତଳକୁ ସ୍କ୍ରୋଲ୍ କରି <strong>“Add to Home Screen”</strong> ରେ କ୍ଲିକ୍ କରନ୍ତୁ।
+                {lang === "or" ? (
+                  <>
+                    ୧. ତଳେ ଥିବା <strong>Share ବଟନ୍ (<Share2 className="inline h-3 w-3" />)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                    ୨. ତଳକୁ ସ୍କ୍ରୋଲ୍ କରି <strong>“Add to Home Screen”</strong> ରେ କ୍ଲିକ୍ କରନ୍ତୁ।
+                  </>
+                ) : (
+                  <>
+                    1. Tap the <strong>Share button (<Share2 className="inline h-3 w-3" />)</strong> at the bottom.<br />
+                    2. Scroll down and tap <strong>“Add to Home Screen”</strong>.
+                  </>
+                )}
               </p>
             </div>
-          </div>
+
           <Button onClick={() => setHelp(false)} className="w-full">
             {L("ଠିକ୍ ଅଛି (Got it)", "Got it")}
           </Button>

@@ -178,7 +178,7 @@ function AdminPage() {
         {tab === "online_exams" && <OnlineExamBuilder t={t} />}
         {tab === "drivers" && <DriverManager t={t} />}
         {tab === "broadcast" && <WhatsAppNoticeBroadcaster t={t} />}
-        {tab === "staff_chat" && <StaffChat role="admin" userName="ପ୍ରଧାନ ଆଚାର୍ଯ୍ୟ (Admin)" />}
+        {tab === "staff_chat" && <StaffChat token={t} role="admin" userName="ପ୍ରଧାନ ଆଚାର୍ଯ୍ୟ (Admin)" />}
         {tab === "notices" && <WhatsAppNoticeBroadcaster t={t} />}
         {tab === "gallery" && (
           <TableEditor

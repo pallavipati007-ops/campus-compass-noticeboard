@@ -1,4 +1,3 @@
-
 import { createServerFn } from "@tanstack/react-start";
 import { db, requireRole } from "./core.server";
 
@@ -14,25 +13,38 @@ export type AttendanceStudent = {
   total_days: number;
 };
 
+const normClass = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
+
 /** Get today's attendance and monthly compact summary for a class */
 export const getDailyAttendance = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string; className: string; date: string }) => d)
   .handler(async ({ data }) => {
     const s = await requireRole(data.token, ["teacher", "admin"]);
 
-    // If teacher, check if they are the class teacher for this class (or admin)
     let isClassTeacher = s.role === "admin";
     let myClassTeacherOf: string | null = null;
 
     if (s.role === "teacher" && s.subject_id) {
-      const { data: t } = await db().from("teachers").select("class_teacher_of").eq("id", s.subject_id).maybeSingle();
+      const { data: t } = await db()
+        .from("teachers")
+        .select("class_teacher_of")
+        .eq("id", s.subject_id)
+        .maybeSingle();
       myClassTeacherOf = t?.class_teacher_of ?? null;
-      if (myClassTeacherOf === data.className) {
+      if (myClassTeacherOf && normClass(myClassTeacherOf) === normClass(data.className)) {
         isClassTeacher = true;
       }
     }
 
-    // Load students in this class
+    // Security fix: অন্য ଶ୍ରେଣୀର ଛାତ୍ର ତାଲିକା କେବେବି ଦେଖାଯିବ ନାହିଁ
+    if (!isClassTeacher) {
+      return {
+        isClassTeacher: false,
+        myClassTeacherOf,
+        students: [] as AttendanceStudent[],
+      };
+    }
+
     const { data: students, error: sErr } = await db()
       .from("students")
       .select("id, name, roll_no, class_name")
@@ -45,12 +57,10 @@ export const getDailyAttendance = createServerFn({ method: "POST" })
     }
     const studentRows = students as { id: string; name: string; roll_no: string | null; class_name: string }[];
 
-    // Month key: "YYYY-MM"
     const monthKey = data.date.slice(0, 7);
-    const dayOfMonth = parseInt(data.date.slice(8, 10), 10); // 1 to 31
+    const dayOfMonth = parseInt(data.date.slice(8, 10), 10);
     const dayIndex = Math.max(0, Math.min(30, dayOfMonth - 1));
 
-    // Load monthly attendance rows for this class and month
     const sIds = studentRows.map((st) => st.id);
     const { data: attRows } = await db()
       .from("monthly_attendance")
@@ -65,7 +75,7 @@ export const getDailyAttendance = createServerFn({ method: "POST" })
     const result: AttendanceStudent[] = studentRows.map((st) => {
       const mask = maskMap.get(st.id) ?? "-".repeat(31);
       const ch = mask[dayIndex] ?? "-";
-      const today_status = (ch === "P" || ch === "A" || ch === "L") ? (ch as "P" | "A" | "L") : null;
+      const today_status = ch === "P" || ch === "A" || ch === "L" ? ch : null;
 
       let p = 0, a = 0, l = 0;
       for (let i = 0; i < mask.length; i++) {
@@ -90,6 +100,7 @@ export const getDailyAttendance = createServerFn({ method: "POST" })
 
     return { isClassTeacher, myClassTeacherOf, students: result };
   });
+
 /** Save attendance using compact 31-day mask (zero database bloat) */
 export const saveDailyAttendance = createServerFn({ method: "POST" })
   .inputValidator(
@@ -103,15 +114,21 @@ export const saveDailyAttendance = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const s = await requireRole(data.token, ["teacher", "admin"]);
 
-    // Strict security check: only class teacher or admin can save
-    if (s.role === "teacher" && s.subject_id) {
-      const { data: t } = await db().from("teachers").select("class_teacher_of").eq("id", s.subject_id).maybeSingle();
-      if (t?.class_teacher_of !== data.className) {
+    if (s.role === "teacher") {
+      if (!s.subject_id) {
+        throw new Error("ଆପଣଙ୍କର ଶିକ୍ଷକ ପ୍ରୋଫାଇଲ୍ ସଠିକ୍ ଭାବେ ସଂଯୁକ୍ତ ହୋଇନାହିଁ।");
+      }
+      const { data: t } = await db()
+        .from("teachers")
+        .select("class_teacher_of")
+        .eq("id", s.subject_id)
+        .maybeSingle();
+      if (!t?.class_teacher_of || normClass(t.class_teacher_of) !== normClass(data.className)) {
         throw new Error(`କେବଳ ${data.className} ଶ୍ରେଣୀର ମୁଖ୍ୟ ଶ୍ରେଣୀ ଶିକ୍ଷକ ଏହି ହାଜିରା ଦାଖଲ କରିପାରିବେ।`);
       }
     }
 
-    const monthKey = data.date.slice(0, 7); // "YYYY-MM"
+    const monthKey = data.date.slice(0, 7);
     const dayOfMonth = parseInt(data.date.slice(8, 10), 10);
     const dayIndex = Math.max(0, Math.min(30, dayOfMonth - 1));
 
@@ -129,10 +146,7 @@ export const saveDailyAttendance = createServerFn({ method: "POST" })
     const upsertPayload = data.records.map((r) => {
       let mask = maskMap.get(r.studentId) ?? "-".repeat(31);
       if (mask.length < 31) mask = mask.padEnd(31, "-");
-
-      // Replace character at dayIndex with P/A/L
       const newMask = mask.substring(0, dayIndex) + r.status + mask.substring(dayIndex + 1);
-
       return {
         student_id: r.studentId,
         class_name: data.className,

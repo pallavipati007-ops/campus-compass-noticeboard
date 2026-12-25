@@ -9,13 +9,12 @@ import { registerSchoolPwa } from "@/lib/pwa";
 import { subscribeUserToPush } from "@/lib/push";
 import { getVapidPublicKey, savePushSubscription } from "@/lib/notifications.functions";
 
-
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 export function PwaControls() {
   const { me, token, offline } = useSession();
   const { lang } = useLang();
-    const saveSub = useServerFn(savePushSubscription);
+  const saveSub = useServerFn(savePushSubscription);
   const fetchVapid = useServerFn(getVapidPublicKey);
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
@@ -52,6 +51,7 @@ export function PwaControls() {
       window.removeEventListener("appinstalled", installed);
     };
   }, []);
+
   useEffect(() => {
     if (!me || !token || offline || permission !== "granted") return;
     void fetchVapid()
@@ -87,8 +87,6 @@ export function PwaControls() {
     }
   };
 
-  
-
   return (
     <>
       {!standalone && !hideBar && (
@@ -123,7 +121,10 @@ export function PwaControls() {
       {offline && (
         <div role="status" className="no-print flex items-center justify-center gap-2 bg-amber-500/20 px-4 py-2 text-sm text-amber-800 font-semibold">
           <WifiOff className="h-4 w-4" />
-          {L("ଆପଣ ଅଫଲାଇନ୍ ଅଛନ୍ତି — ସଞ୍ଚିତ ତଥ୍ୟ ଦେଖୁଛନ୍ତି; ପେମେଣ୍ଟ୍ ଓ ପରୀକ୍ଷା ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଦରକାର।", "Offline — viewing saved data. Internet required for payments and exams.")}
+          {L(
+            "ଆପଣ ଅଫଲାଇନ୍ ଅଛନ୍ତି — ସଞ୍ଚିତ ତଥ୍ୟ ଦେଖୁଛନ୍ତି; ପେମେଣ୍ଟ୍ ଓ ପରୀକ୍ଷା ପାଇଁ ଇଣ୍ଟରନେଟ୍ ଦରକାର।",
+            "Offline — viewing saved data. Internet required for payments and exams.",
+          )}
         </div>
       )}
 
@@ -135,23 +136,28 @@ export function PwaControls() {
               {L("ଆପ୍ ଇନ୍‌ଷ୍ଟଲ୍ କରିବାର ସହଜ ଉପାୟ", "How to install School App")}
             </DialogTitle>
             <DialogDescription>
-              {L("ପ୍ଲେ-ଷ୍ଟୋର୍ ବିନା ସିଧାସଳଖ ଆପଣଙ୍କ ଫୋନ୍ ହୋମ୍ ସ୍କ୍ରିନ୍‌ରେ ସେଭ୍ କରନ୍ତୁ:", "Install directly to your home screen without Play Store:")}
+              {L(
+                "ପ୍ଲେ-ଷ୍ଟୋର୍ ବିନା ସିଧାସଳଖ ଆପଣଙ୍କ ଫୋନ୍ ହୋମ୍ ସ୍କ୍ରିନ୍‌ରେ ସେଭ୍ କରନ୍ତୁ:",
+                "Install directly to your home screen without the Play Store:",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 text-sm">
-           <div className="rounded-xl border bg-card p-3 space-y-2">
+            <div className="rounded-xl border bg-card p-3 space-y-2">
               <p className="font-bold text-foreground flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Android (Chrome):
               </p>
               <p className="text-muted-foreground text-xs leading-relaxed">
                 {lang === "or" ? (
                   <>
-                    ୧. ବ୍ରାଉଜର୍‌ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                    ୧. ବ୍ରାଉଜର୍‌ର ଉପର ଡାହାଣ ପାର୍ଶ୍ୱରେ ଥିବା <strong>ତିନୋଟି ବିନ୍ଦୁ (⋮)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।
+                    <br />
                     ୨. <strong>“Install app”</strong> କିମ୍ବା <strong>“Add to Home screen”</strong> ବାଛନ୍ତୁ।
                   </>
                 ) : (
                   <>
-                    1. Tap the <strong>three dots (⋮)</strong> in the top-right corner of Chrome.<br />
+                    1. Tap the <strong>three dots (⋮)</strong> at the top right of Chrome.
+                    <br />
                     2. Choose <strong>“Install app”</strong> or <strong>“Add to Home screen”</strong>.
                   </>
                 )}
@@ -164,20 +170,22 @@ export function PwaControls() {
               <p className="text-muted-foreground text-xs leading-relaxed">
                 {lang === "or" ? (
                   <>
-                    ୧. ତଳେ ଥିବା <strong>Share ବଟନ୍ (<Share2 className="inline h-3 w-3" />)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।<br />
+                    ୧. ତଳେ ଥିବା <strong>Share ବଟନ୍ (<Share2 className="inline h-3 w-3" />)</strong> କ୍ଲିକ୍ କରନ୍ତୁ।
+                    <br />
                     ୨. ତଳକୁ ସ୍କ୍ରୋଲ୍ କରି <strong>“Add to Home Screen”</strong> ରେ କ୍ଲିକ୍ କରନ୍ତୁ।
                   </>
                 ) : (
                   <>
-                    1. Tap the <strong>Share button (<Share2 className="inline h-3 w-3" />)</strong> at the bottom.<br />
+                    1. Tap the <strong>Share button (<Share2 className="inline h-3 w-3" />)</strong> at the bottom of Safari.
+                    <br />
                     2. Scroll down and tap <strong>“Add to Home Screen”</strong>.
                   </>
                 )}
               </p>
             </div>
-
+          </div>
           <Button onClick={() => setHelp(false)} className="w-full">
-            {L("ଠିକ୍ ଅଛି (Got it)", "Got it")}
+            {L("ଠିକ୍ ଅଛି", "Got it")}
           </Button>
         </DialogContent>
       </Dialog>
@@ -188,7 +196,11 @@ export function PwaControls() {
             <Bell className="h-8 w-8 text-primary" />
             <DialogTitle>{L("ସ୍କୁଲ୍ ସୂଚନା ଓ ନୋଟିସ୍", "School notifications")}</DialogTitle>
             <DialogDescription>
-              {me?.name} — {L("ପରୀକ୍ଷା, ଫଳାଫଳ, ଛୁଟି, ଫି ରିମାଇଣ୍ଡର୍ ଓ ଅଭିଯୋଗ ଉତ୍ତର ଫୋନ୍‌ରେ ପାଇବା ପାଇଁ ଅନୁମତି ଦିଅନ୍ତୁ।", "Allow notifications for exams, results, fee reminders, and complaint replies.")}
+              {me?.name} —{" "}
+              {L(
+                "ପରୀକ୍ଷା, ଫଳାଫଳ, ଛୁଟି, ଫି ରିମାଇଣ୍ଡର୍ ଓ ଅଭିଯୋଗ ଉତ୍ତର ଫୋନ୍‌ରେ ପାଇବା ପାଇଁ ଅନୁମତି ଦିଅନ୍ତୁ।",
+                "Allow notifications for exams, results, fee reminders, and complaint replies.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2 pt-2">

@@ -85,14 +85,11 @@ export function generateQuestionPaperHtml(
   return `
     <div style="font-family: 'Kalinga', 'Noto Sans Oriya', 'Arial', sans-serif; padding: 24px; max-width: 800px; margin: 0 auto; color: #111; position: relative;">
       
-      <!-- School Official Watermark Logo -->
-      <div style="position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); opacity: 0.08; pointer-events: none; text-align: center; width: 100%;">
-        <div style="font-size: 42px; font-weight: 900; color: #991b1b; line-height: 1.3;">
-          ॥ ସା ବିଦ୍ୟା ଯା ବିମୁକ୍ତୟେ ॥<br/>
-          ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର<br/>
-          ଶଙ୍ଖୁଳା, ଭଦ୍ରକ
-        </div>
+            <!-- School Official Round Logo Watermark -->
+      <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.07; pointer-events: none; z-index: 0;">
+        <img src="/favicon.png" alt="SSVM Logo" style="width: 300px; height: 300px; border-radius: 50%; object-fit: cover;" />
       </div>
+      
 
       <!-- Letterhead Header -->
       <div style="text-align: center; border-bottom: 2.5px double #1e3a8a; padding-bottom: 12px; margin-bottom: 14px;">
@@ -269,7 +266,10 @@ export function OfflinePaperPrinter({ t }: { t: string }) {
           <div style="text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 16px;">
             <div style="font-size: 11px; font-weight: bold; color: #991b1b;">॥ ସା ବିଦ୍ୟା ଯା ବିମୁକ୍ତୟେ ॥</div>
             <div style="font-size: 20px; font-weight: 900; color: #1e3a8a;">ଶ୍ରୀ ସରସ୍ୱତୀ ଶିଶୁ ବିଦ୍ୟା ମନ୍ଦିର, ଶଙ୍ଖୁଳା</div>
-            <div style="font-size: 15px; font-weight: bold; color: #166534; margin-top: 4px;">ରବିବାର ସାପ୍ତାହିକ ଅଧ୍ୟୟନ ପତ୍ରିକା (Weekly Study Note)</div>
+            <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.07; pointer-events: none; z-index: 0;">
+            <img src="/favicon.png" alt="SSVM Logo" style="width: 280px; height: 280px; border-radius: 50%; object-fit: cover;" />
+          </div>
+         <div style="font-size: 15px; font-weight: bold; color: #166534; margin-top: 4px;">ରବିବାର ସାପ୍ତାହିକ ଅଧ୍ୟୟନ ପତ୍ରିକା (Weekly Study Note)</div>
             <div style="font-size: 13px; font-weight: 600; margin-top: 2px;">ଶ୍ରେଣୀ: ${className} • ବିଷୟ: ${subject} • ପ୍ରସଙ୍ଗ: ${notesTopic}</div>
           </div>
           <div style="white-space: pre-wrap; font-size: 14px;">${res.note}</div>

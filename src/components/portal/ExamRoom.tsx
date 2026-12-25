@@ -120,7 +120,8 @@ type Run = Awaited<ReturnType<typeof startExam>>;
       answersRef.current = r.answers;
       setViolations(r.violations);
       active.current = true;
-      if (Date.now() >= Date.parse(r.expiresAt) || shouldAutoSubmit(r.violations)) {
+      if (Date.now() >= Date.parse(r.expiresAt) || shouldAutoSubmit(r.violations, maxViolations)) {
+                  
         void submit("ପରୀକ୍ଷା ସମୟ ସମାପ୍ତ");
       }
     } catch (e) {

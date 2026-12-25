@@ -7,14 +7,16 @@ import { useLang } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { registerSchoolPwa } from "@/lib/pwa";
 import { subscribeUserToPush } from "@/lib/push";
-import { savePushSubscription } from "@/lib/notifications.functions";
+import { getVapidPublicKey, savePushSubscription } from "@/lib/notifications.functions";
+
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 export function PwaControls() {
   const { me, token, offline } = useSession();
   const { lang } = useLang();
-  const saveSub = useServerFn(savePushSubscription);
+    const saveSub = useServerFn(savePushSubscription);
+  const fetchVapid = useServerFn(getVapidPublicKey);
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [help, setHelp] = useState(false);
@@ -50,14 +52,13 @@ export function PwaControls() {
       window.removeEventListener("appinstalled", installed);
     };
   }, []);
-
   useEffect(() => {
-    const vapidKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
-    if (!me || !token || offline || permission !== "granted" || !vapidKey) return;
-    void subscribeUserToPush(vapidKey)
+    if (!me || !token || offline || permission !== "granted") return;
+    void fetchVapid()
+      .then((res) => (res.publicKey ? subscribeUserToPush(res.publicKey) : null))
       .then((sub) => (sub ? saveSub({ data: { token, subscription: sub } }) : null))
       .catch(() => {});
-  }, [me, token, offline, permission, saveSub]);
+  }, [me, token, offline, permission, fetchVapid, saveSub]);
 
   const handleInstallClick = async () => {
     if (install) {
@@ -73,10 +74,10 @@ export function PwaControls() {
     try {
       const res = await Notification.requestPermission();
       setPermission(res);
-      if (res === "granted") {
-        const vapidKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
-        if (vapidKey && token) {
-          const sub = await subscribeUserToPush(vapidKey);
+      if (res === "granted" && token) {
+        const { publicKey } = await fetchVapid();
+        if (publicKey) {
+          const sub = await subscribeUserToPush(publicKey);
           if (sub) await saveSub({ data: { token, subscription: sub } });
         }
       }
@@ -85,6 +86,8 @@ export function PwaControls() {
       setDismiss(true);
     }
   };
+
+  
 
   return (
     <>

@@ -128,7 +128,7 @@ export const adminSendFeeReminders = createServerFn({ method: "POST" })
   .inputValidator((d: { token: string }) => z.object({ token: z.string().min(10) }).parse(d))
   .handler(async ({ data }) => {
     const { requireRole } = await import("./core.server");
-    const { runMonthlyFeeReminders } = await import("./fee-reminders.server");
     await requireRole(data.token, ["admin"]);
+    const { runMonthlyFeeReminders } = await import("./fee-reminders.server");
     return runMonthlyFeeReminders();
   });

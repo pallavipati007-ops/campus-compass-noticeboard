@@ -204,8 +204,8 @@ function Portal() {
           <Button asChild className="mt-6"><Link to="/repository">{L("ସଞ୍ଚିତ ପାଠ୍ୟକ୍ରମ ଓ ପ୍ରାର୍ଥନା", "Saved resources")}</Link></Button>
         </div>
       ) : me.role === "teacher" ? (
-        <TeacherPanel token={token} />
-      ) : (
+                <TeacherPanel token={token} teacherName={me.name} />
+       ) : (
         <>
           <div className="no-print mb-8 flex flex-wrap gap-2">
             {[

@@ -84,7 +84,6 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
       ...(key === "applicant_name" ? { name: val } : {}),
     }));
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedButton) return;
@@ -92,8 +91,15 @@ export function CustomButtonSection({ placement = "home" }: { placement?: "home"
       setErrorMsg("ଆପଣଙ୍କୁ ନିୟମାବଳୀ ଗ୍ରହଣ (Agree) କରିବା ବାଧ୍ୟତାମୂଳକ ଅଟେ।");
       return;
     }
+    const rawPhone = String(formValues["phone"] ?? "").replace(/\D/g, "");
+    if (rawPhone.length < 10) {
+      setErrorMsg("ଦୟାକରି ସଠିକ୍ ୧୦ ଅଙ୍କର ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ।");
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
+    
+   
     try {
       const res = await submitCustomApplication({
         data: {

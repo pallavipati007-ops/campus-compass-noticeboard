@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { db, requireRole } from "./core.server";
+import { notifyOwner } from "./push.server";
 
 export type AttendanceStudent = {
   id: string;
@@ -162,6 +163,24 @@ export const saveDailyAttendance = createServerFn({ method: "POST" })
       });
       if (error) throw new Error("ହାଜିରା ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ: " + error.message);
     }
+        // ପ୍ରତ୍ୟେକ ଛାତ୍ରଙ୍କୁ ହାଜିରା ନୋଟିଫିକେସନ୍ (P / A / L) ପଠାନ୍ତୁ
+    const statusLabel: Record<"P" | "A" | "L", string> = {
+      P: "ଉପସ୍ଥିତ (Present)",
+      A: "ଅନୁପସ୍ଥିତ (Absent)",
+      L: "ଛୁଟି (Leave)",
+    };
+    await Promise.allSettled(
+      data.records.map((r) =>
+        notifyOwner({
+          role: "student",
+          id: r.studentId,
+          title: `ଦୈନିକ ହାଜିରା — ${data.date}`,
+          body: `ଆଜି (${data.date}) ${data.className} ଶ୍ରେଣୀରେ ଆପଣଙ୍କ ସ୍ଥିତି: ${statusLabel[r.status]}`,
+          targetPath: "/portal",
+        }),
+      ),
+    );
+
 
     return { savedCount: upsertPayload.length };
   });

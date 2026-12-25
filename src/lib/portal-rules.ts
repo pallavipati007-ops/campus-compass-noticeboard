@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const sessionAutoApproved = (role: string) => role === "admin" || role === "student" || role === "teacher";
-export const shouldAutoSubmit = (violations: number) => violations >= 2;
+export const shouldAutoSubmit = (violations: number, limit = 2) =>
+  violations >= Math.max(1, Math.min(10, limit));
 export const marksInput = z.object({
   token: z.string().min(20), examName: z.string().trim().min(1).max(120),
   subject: z.string().trim().min(1).max(120), maxMarks: z.number().positive().max(1000),

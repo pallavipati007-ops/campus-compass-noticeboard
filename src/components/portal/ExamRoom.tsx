@@ -83,8 +83,9 @@ type Run = Awaited<ReturnType<typeof startExam>>;
           data: { token, examId, answers: answersRef.current, ...(reason ? { violation: reason } : {}) },
         });
         setViolations(r.violations);
-        if (r.violations >= maxViolations || shouldAutoSubmit(r.violations)) {
-          active.current = false;
+       if (r.violations >= maxViolations || shouldAutoSubmit(r.violations, maxViolations)) {
+                      
+      active.current = false;
           void submit(reason || "Repeated security violation (UFM)");
         }
       } catch {

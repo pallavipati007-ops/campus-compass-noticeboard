@@ -140,7 +140,7 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
             {exams.data?.map(e => <option value={e.id} key={e.id}>{e.title} · {(e.class_names?.length ? e.class_names : [e.class_name]).join(", ")}</option>)}
           </select>
           {selected && (
-            <div className="border p-4 rounded-xl">
+            <div tabclassName="border p-4 rounded-xl">
               <p className="flex items-center gap-2 font-semibold"><Languages /> Question paper languages</p>
               <p className="my-2 text-sm text-muted-foreground">Written in {fromIso(selected.opens_at) ? `opens ${fromIso(selected.opens_at)}, closes ${fromIso(selected.closes_at)}` : "no time window"} · offered: {selected.languages.map(examLangLabel).join(", ")}</p>
               <div className="flex flex-wrap gap-2">{selected.languages.filter(k => k !== "or").map(k => <Button key={k} type="button" size="sm" variant="outline" disabled={busy} onClick={() => void action(async () => { await translate({ data: { token, examId: selected.id, to: k as ExamLang } }); })}>Write in {examLangLabel(k)}</Button>)}</div>
@@ -151,12 +151,12 @@ export function TeacherPanel({ token, teacherName = "ଶିକ୍ଷକ / ଶି
         </div>
       )}
 
-      {tab === "staff_chat" && <StaffChat role="teacher" userName="ଶିକ୍ଷକ / ଶିକ୍ଷୟିତ୍ରୀ" />}
+            {tab === "staff_chat" && <StaffChat token={token} role="teacher" userName={teacherName} />}
       {tab === "notice" && (
         <form className="max-w-xl space-y-4" onSubmit={e => { e.preventDefault(); void action(async () => { await publish({ data: { token, title, body: notice } }); setNotice(""); }); }}>
           <label className="font-semibold text-sm">Title<Input required value={title} onChange={e => setTitle(e.target.value)} /></label>
-          <label className="font-semibold text-sm">Notice / homework<Textarea required value={notice} onChange={e => setNotice(e.target.value)} /></label>
-          <Button disabled={busy}>Publish notice</Button>
+          <label className="font-semibold text-sm">Notice<Textarea required value={notice} onChange={e => setNotice(e.target.value)} /></label>
+     <Button disabled={busy}>Publish notice</Button>
         </form>
       )}
       {tab === "attendance" && <DailyAttendance token={token} assignedClasses={classes.data ?? []} />}

@@ -14,6 +14,7 @@ import {
 
 import { CustomButtonManager } from "@/components/admin/CustomButtonManager";
 import { OfflinePaperPrinter } from "@/components/admin/OfflinePaperPrinter";
+import { AdminLeavesPanel, AdminWeeklyNotesPanel } from "@/components/admin/AdminLeavesAndNotes";
 
 import { useSession } from "@/lib/session";
 import {
@@ -66,6 +67,8 @@ const TABS = [
   { id: "notices", label: "ନୋଟିସ୍ ଓ ସୂଚନା", icon: Bell },
   { id: "gallery", label: "ଫଟୋ ଗ୍ୟାଲେରୀ", icon: ImageIcon },
   { id: "achievements", label: "ଆମ ସଫଳତା", icon: Trophy },
+  { id: "leaves", label: "ଶିକ୍ଷକ ଛୁଟି", icon: ClipboardList },
+  { id: "weekly_notes", label: "AI ସାପ୍ତାହିକ ନୋଟ୍ସ", icon: Sparkles },
   { id: "repository", label: "ପ୍ରଶ୍ନ ଭଣ୍ଡାର / ବିଜ୍ଞପ୍ତି", icon: BookOpen },
   { id: "keys", label: "AI Keys", icon: KeyRound },
   { id: "password", label: "ପାସୱାର୍ଡ", icon: Lock },
@@ -221,7 +224,10 @@ function AdminPage() {
             ]}
           />
         )}
-
+        
+        {tab === "leaves" && <AdminLeavesPanel t={t} />}
+        {tab === "weekly_notes" && <AdminWeeklyNotesPanel t={t} />}
+        
         {tab === "keys" && <Keys t={t} />}
         {tab === "password" && <Password t={t} />}
       </section>

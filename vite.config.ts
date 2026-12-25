@@ -22,7 +22,6 @@ export default defineConfig({
           importScripts: ["/push-sw.js"],
           navigateFallback: null,
           globPatterns: ["**/*.{js,css,woff2}"],
-          globIgnores: ["push-sw.js"],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           skipWaiting: true,
@@ -48,10 +47,7 @@ export default defineConfig({
                 url.origin === self.location.origin &&
                 url.pathname.startsWith("/__l5e/assets-v1/"),
               handler: "CacheFirst",
-              options: {
-                cacheName: "school-offline-images",
-                expiration: { maxEntries: 30 },
-              },
+              options: { cacheName: "school-offline-images", expiration: { maxEntries: 30 } },
             },
           ],
         },
@@ -59,6 +55,8 @@ export default defineConfig({
     ],
   },
   tanstackStart: {
+    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+    // nitro/vite builds from this
     server: { entry: "server" },
   },
 });

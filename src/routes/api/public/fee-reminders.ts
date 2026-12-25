@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { db, todayKolkata } from "@/lib/core.server";
 import { runMonthlyFeeReminders } from "@/lib/fee-reminders.server";
 
-
 export const Route = createFileRoute("/api/public/fee-reminders")({
   server: {
     handlers: {

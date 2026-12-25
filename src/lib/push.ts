@@ -1,3 +1,5 @@
+import { isPwaAllowedHere, registerSchoolPwa } from "./pwa";
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -23,14 +25,17 @@ export function hasPushSupport() {
 }
 
 export async function subscribeUserToPush(vapidPublicKey: string): Promise<BrowserPushSub | null> {
-  if (!hasPushSupport() || !vapidPublicKey.trim()) return null;
-  const permission = Notification.permission === "granted"
-    ? "granted"
-    : await Notification.requestPermission();
+  if (!hasPushSupport() || !vapidPublicKey.trim() || !isPwaAllowedHere()) return null;
+
+  const permission =
+    Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
   if (permission !== "granted") return null;
 
-  const reg = await navigator.serviceWorker.register("/push-sw.js");
-  await navigator.serviceWorker.ready;
+  const reg = await registerSchoolPwa();
+  if (!reg) return null;
+
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
     sub = await reg.pushManager.subscribe({
